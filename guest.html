@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="color-scheme" content="dark">
+<title>마피아 게임 · 역할 사전</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --surface-2: #20242d;
+    --line: #2a2f3a;
+    --text: #eceef2;
+    --text-2: #9aa1ad;
+    --mafia: #e5484d;
+    --mafia-bg: rgba(229, 72, 77, 0.14);
+    --citizen: #4c9ffe;
+    --citizen-bg: rgba(76, 159, 254, 0.14);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 16px calc(32px + env(safe-area-inset-bottom));
+  }
+
+  header {
+    padding: calc(20px + env(safe-area-inset-top)) 0 12px;
+  }
+  header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  header p { color: var(--text-2); font-size: 14px; margin-top: 4px; }
+
+  .tabs {
+    position: sticky; top: 0; z-index: 10;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    padding: 8px 0;
+    background: var(--bg);
+  }
+  .tabs button {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text-2);
+    font: inherit; font-size: 15px; font-weight: 600;
+    cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  .count { color: var(--text-2); font-size: 13px; margin: 8px 2px; }
+
+  .cards { list-style: none; display: grid; gap: 10px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card > button {
+    display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: start;
+    width: 100%; padding: 14px;
+    background: none; border: 0; color: inherit; font: inherit; text-align: left;
+    cursor: pointer;
+  }
+  .icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: grid; place-items: center; font-size: 26px;
+    background: var(--surface-2);
+  }
+  .card.mafia .icon { background: var(--mafia-bg); }
+  .card.citizen .icon { background: var(--citizen-bg); }
+  .title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .title h2 { font-size: 17px; font-weight: 700; }
+  .badge {
+    font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  }
+  .badge.mafia { color: var(--mafia); background: var(--mafia-bg); }
+  .badge.citizen { color: var(--citizen); background: var(--citizen-bg); }
+  .ability { font-size: 14px; color: var(--text); margin-top: 4px; }
+  .meta { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+  .chev {
+    color: var(--text-2); font-size: 14px; margin-top: 4px;
+    transition: transform .2s;
+  }
+  .card.open .chev { transform: rotate(180deg); }
+  .tip {
+    display: none;
+    margin: 0 14px 14px 74px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 14px; color: var(--text);
+  }
+  .tip strong { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 2px; }
+  .card.open .tip { display: block; }
+
+  section.info { margin-top: 28px; }
+  section.info h3 { font-size: 17px; margin-bottom: 10px; }
+  .box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .win { display: grid; gap: 10px; }
+  .win div { padding-left: 12px; border-left: 3px solid; font-size: 14px; }
+  .win .citizen { border-color: var(--citizen); }
+  .win .mafia { border-color: var(--mafia); }
+  .win b { display: block; font-size: 15px; }
+  ol.flow { padding-left: 20px; display: grid; gap: 8px; font-size: 14px; }
+  ol.flow b { font-size: 15px; }
+  ol.flow span { display: block; color: var(--text-2); }
+  .note { color: var(--text-2); font-size: 13px; margin-top: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌙 마피아 게임 역할 사전</h1>
+    <p>카드를 누르면 플레이 팁을 볼 수 있어요.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="팀 필터">
+    <button role="tab" data-filter="all" aria-selected="true">전체</button>
+    <button role="tab" data-filter="mafia" aria-selected="false">마피아팀</button>
+    <button role="tab" data-filter="citizen" aria-selected="false">시민팀</button>
+  </nav>
+
+  <p class="count" id="count"></p>
+  <ul class="cards" id="cards"></ul>
+
+  <section class="info">
+    <h3>승리 조건</h3>
+    <div class="box win">
+      <div class="citizen"><b>시민팀</b>마피아를 모두 제거하면 승리해요. 스파이·마담이 남아 있어도 시민팀 승리예요.</div>
+      <div class="mafia"><b>마피아팀</b>살아 있는 마피아팀 수가 시민팀 수와 같거나 많아지면 승리해요.</div>
+    </div>
+  </section>
+
+  <section class="info">
+    <h3>하루 진행 순서</h3>
+    <div class="box">
+      <ol class="flow">
+        <li><b>첫날 밤 · 배정의 밤</b><span>사회자가 머리를 짚어 역할을 알려 줘요. 마피아끼리 서로 확인해요.</span></li>
+        <li><b>첫날 낮 · 소개의 낮</b><span>돌아가며 이름과 역할을 말해요(거짓말 가능). 투표는 없어요.</span></li>
+        <li><b>둘째 날부터 반복</b><span>밤 → 아침 발표 → 토론 → 투표 → 판정</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <p class="note">내 역할은 화면이 아니라 사회자가 머리를 짚어 알려 줘요.<br>죽은 사람은 말하거나 손짓할 수 없어요.</p>
+</div>
+
+<script>
+  // host.html의 ROLES와 같은 내용을 유지할 것
+  const ROLES = [
+    { id: 'mafia', name: '마피아', team: 'mafia', icon: '🔪', timing: '매 밤', level: '기본',
+      ability: '마피아끼리 합의해 매 밤 1명을 지목해 살해해요.',
+      tip: '낮에는 시민인 척 자연스럽게 의견을 내세요. 같은 편 마피아를 너무 감싸면 의심받아요.' },
+    { id: 'spy', name: '스파이', team: 'mafia', icon: '🕵️', timing: '매 밤', level: '중',
+      ability: '매 밤 1명의 역할을 확인해요. 대상이 마피아면 접선해 서로 알게 돼요.',
+      tip: '접선 전에는 마피아가 누군지 몰라요. 경찰 조사에는 마피아로 나오니 조심하세요.' },
+    { id: 'madam', name: '마담', team: 'mafia', icon: '💋', timing: '낮 투표', level: '중',
+      ability: '낮 투표에서 가리킨 사람은 그날 밤 능력을 쓰지 못해요.',
+      tip: '경찰·의사처럼 보이는 사람을 가리키면 효과가 커요. 경찰 조사에는 마피아로 나와요.' },
+    { id: 'police', name: '경찰', team: 'citizen', icon: '👮', timing: '매 밤', level: '기본',
+      ability: '매 밤 1명이 마피아인지 아닌지 확인해요.',
+      tip: '결과를 너무 빨리 밝히면 마피아의 표적이 돼요. 확실한 정보가 모였을 때 공개하세요.' },
+    { id: 'doctor', name: '의사', team: 'citizen', icon: '🩺', timing: '매 밤', level: '기본',
+      ability: '매 밤 1명을 지정해요. 마피아가 그 사람을 지목하면 살려요. 자기 자신·같은 사람 연속 보호도 돼요.',
+      tip: '역할을 밝힌 경찰처럼 마피아가 노릴 만한 사람을 지켜 주세요.' },
+    { id: 'soldier', name: '군인', team: 'citizen', icon: '🪖', timing: '자동', level: '하',
+      ability: '마피아의 공격을 1회 버텨요.',
+      tip: '밤 공격은 한 번 버티지만 투표로는 처형될 수 있어요. 낮에 의심받지 않게 주의하세요.' },
+    { id: 'politician', name: '정치인', team: 'citizen', icon: '🎩', timing: '자동', level: '하',
+      ability: '투표로 처형되지 않아요.',
+      tip: '처형 걱정이 없으니 과감하게 토론을 이끌어 보세요. 밤 공격에는 죽을 수 있어요.' },
+    { id: 'medium', name: '영매', team: 'citizen', icon: '🔮', timing: '매 밤', level: '중',
+      ability: '매 밤 사망자 1명의 역할을 확인해요.',
+      tip: '죽은 사람의 역할을 알면 누가 거짓말을 했는지 추리할 수 있어요.' },
+    { id: 'reporter', name: '기자', team: 'citizen', icon: '📰', timing: '게임 중 1회', level: '중',
+      ability: '1명의 역할을 조사해 다음 날 아침 모두에게 공개해요.',
+      tip: '한 번뿐이니 가장 의심되는 사람에게 쓰세요. 조사한 밤에 기자가 죽으면 결과는 공개되지 않아요.' },
+    { id: 'priest', name: '성직자', team: 'citizen', icon: '✝️', timing: '게임 중 1회', level: '중',
+      ability: '사망자 1명을 부활시켜요. 중도 퇴장한 사람은 부활시킬 수 없어요.',
+      tip: '경찰처럼 중요한 역할이 죽었을 때 쓰면 판을 뒤집을 수 있어요.' },
+    { id: 'citizen', name: '시민', team: 'citizen', icon: '👤', timing: '-', level: '기본',
+      ability: '능력이 없어요. 토론과 투표로 마피아를 찾아요.',
+      tip: '누가 누구를 감싸고 누구에게 투표했는지 기억하세요. 시민팀의 가장 큰 힘은 표예요.' },
+  ];
+  const TEAM_NAME = { mafia: '마피아팀', citizen: '시민팀' };
+
+  const listEl = document.getElementById('cards');
+  const countEl = document.getElementById('count');
+  const tabs = document.querySelectorAll('.tabs button');
+
+  listEl.innerHTML = ROLES.map(r => `
+    <li class="card ${r.team}" data-team="${r.team}">
+      <button aria-expanded="false" aria-controls="tip-${r.id}">
+        <span class="icon" aria-hidden="true">${r.icon}</span>
+        <span>
+          <span class="title"><h2>${r.name}</h2><span class="badge ${r.team}">${TEAM_NAME[r.team]}</span></span>
+          <p class="ability">${r.ability}</p>
+          <p class="meta">사용 시점 · ${r.timing}　난이도 · ${r.level}</p>
+        </span>
+        <span class="chev" aria-hidden="true">▼</span>
+      </button>
+      <p class="tip" id="tip-${r.id}"><strong>플레이 팁</strong>${r.tip}</p>
+    </li>`).join('');
+
+  listEl.addEventListener('click', e => {
+    const btn = e.target.closest('.card > button');
+    if (!btn) return;
+    const card = btn.parentElement;
+    const open = card.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open);
+  });
+
+  function applyFilter(filter) {
+    let shown = 0;
+    listEl.querySelectorAll('.card').forEach(card => {
+      const visible = filter === 'all' || card.dataset.team === filter;
+      card.hidden = !visible;
+      if (visible) shown++;
+    });
+    tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.filter === filter));
+    countEl.textContent = `역할 ${shown}개`;
+  }
+  tabs.forEach(t => t.addEventListener('click', () => applyFilter(t.dataset.filter)));
+  applyFilter('all');
+</script>
+</body>
+</html>
