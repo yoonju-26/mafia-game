@@ -3,225 +3,369 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#0E0C0B">
 <meta name="color-scheme" content="dark">
 <title>마피아 게임 · 역할 사전</title>
 <style>
-  :root {
-    --bg: #0f1115;
-    --surface: #181b22;
-    --surface-2: #20242d;
-    --line: #2a2f3a;
-    --text: #eceef2;
-    --text-2: #9aa1ad;
-    --mafia: #e5484d;
-    --mafia-bg: rgba(229, 72, 77, 0.14);
-    --citizen: #4c9ffe;
-    --citizen-bg: rgba(76, 159, 254, 0.14);
-    --radius: 14px;
-  }
+/* ===== design/tokens.css (2026-12-03 확정본, 그대로 복사) ===== */
+/* =========================================================
+   마피아 게임 디자인 토큰 (1단계 시안)
+   - 주간(기본): :root
+   - 야간: [data-phase="night"] 를 붙인 요소와 그 안쪽 전체
+     (host.html은 밤 단계 동안 <body data-phase="night"> 로 전환)
+   - 색은 브리프 7종(ink·surface·blood·bone·paper·cta·citizen)과
+     그 명암 변형(-2, -muted, -edge, -pressed, -on)만 사용함.
+   ========================================================= */
+
+:root {
+  /* ---------- 색: 주간 ---------- */
+  --ink: #0E0C0B;          /* 배경. 따뜻한 검정 */
+  --surface: #1A1614;      /* 카드·패널 */
+  --surface-2: #26201D;    /* 눌림·선택된 탭·스테퍼 칸 */
+  --line: #3D3430;         /* 얇은 테두리·구분선 */
+
+  --bone: #EDE6D8;         /* 기본 글자, 일러스트 흰 면 */
+  --bone-muted: #ABA295;   /* 보조 글자(메타·설명) */
+
+  --blood: #C8102E;        /* 키컬러·마피아팀·사망·위험. 본문 글자색 금지 */
+  --blood-on: #F6EEE4;     /* blood 위 글자(배지·위험 버튼) */
+
+  --paper: #EFE3C6;        /* 안내(대본) 종이 박스 */
+  --paper-ink: #0E0C0B;    /* 종이 위 글자 */
+  --paper-edge: #C9B78F;   /* 종이 안쪽 테두리선 */
+
+  --cta: #E9B526;          /* 진행 버튼. 머스타드(종이보다 채도 확실히 높음) */
+  --cta-pressed: #C99512;
+  --cta-ink: #0E0C0B;
+  --cta-disabled: #4A3F2A; /* 비활성 버튼 면 */
+  --cta-disabled-ink: #9C907A;
+
+  --citizen: #D8D0C1;      /* 시민팀 배지(무채색 뼈색) */
+  --citizen-ink: #0E0C0B;
+
+  /* 일러스트 3색 (SVG 안에서는 같은 값의 hex를 직접 씀) */
+  --illu-ink: #0E0C0B;
+  --illu-bone: #EDE6D8;
+  --illu-blood: #C8102E;
+
+  /* ---------- 서체 ---------- */
+  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --fs-caption: 13px;
+  --fs-small: 14px;
+  --fs-body: 16px;
+  --fs-script: 20px;       /* 대본(종이 박스). 화면에서 가장 큰 본문 */
+  --fs-title: 22px;
+  --fs-display: 30px;      /* 결과·단계 제목 */
+  --fw-regular: 400;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  --ls-title: 0.08em;      /* 제목 자간(분위기) */
+  --lh-body: 1.55;
+  --lh-script: 1.6;
+
+  /* ---------- 간격 ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* ---------- 크기 ---------- */
+  --tap: 44px;             /* 최소 터치 영역 */
+  --cta-h: 56px;           /* 진행 버튼 높이 */
+  --page-max: 480px;
+  --icon-sm: 48px;         /* 일러스트 아이콘 최소 크기 */
+
+  /* ---------- 라운드 ---------- */
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  /* ---------- 그림자 ---------- */
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-paper: 0 2px 0 rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.55);
+  --shadow-cta: 0 4px 16px rgba(233, 181, 38, 0.18);
+
+  /* ---------- 움직임 ---------- */
+  --fade: 0.18s ease;      /* 0.2초 이하만 */
+}
+
+/* =========================================================
+   야간: 화면 전체 밝기를 크게 낮춤. 일러스트·패턴은 쓰지 않음.
+   본문 대비 4.5:1은 유지.
+   ========================================================= */
+[data-phase="night"] {
+  --ink: #050404;
+  --surface: #0D0B0A;
+  --surface-2: #161211;
+  --line: #262019;
+
+  --bone: #9A9286;
+  --bone-muted: #887F74;
+
+  --blood: #8C0B20;
+  --blood-on: #D4CABB;
+
+  --paper: #221C15;        /* 어두운 종이 */
+  --paper-ink: #C2B497;
+  --paper-edge: #3A3024;
+
+  --cta: #9A7822;          /* 낮춘 머스타드. 여전히 종이와 구분됨 */
+  --cta-pressed: #7E6219;
+  --cta-ink: #050404;
+  --cta-disabled: #241E14;
+  --cta-disabled-ink: #6C6253;
+
+  --citizen: #8E877C;
+  --citizen-ink: #050404;
+
+  --shadow-card: none;
+  --shadow-paper: none;
+  --shadow-cta: none;
+}
+/* ===== 페이지 ===== */
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { -webkit-text-size-adjust: 100%; }
   body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-    font-size: 16px;
-    line-height: 1.5;
+    background: var(--ink); color: var(--bone);
+    font-family: var(--font); font-size: var(--fs-body); line-height: var(--lh-body); word-break: keep-all;
     -webkit-tap-highlight-color: transparent;
   }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
   .wrap {
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 0 16px calc(32px + env(safe-area-inset-bottom));
+    max-width: var(--page-max); margin: 0 auto;
+    padding: 0 var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom));
   }
 
-  header {
-    padding: calc(20px + env(safe-area-inset-top)) 0 12px;
+  /* 배경 패턴: 화면 전체(body). 글자는 패턴 위에 직접 두지 않고 ink 면(카드·종이·.plate) 위에만 */
+  header { padding-top: calc(var(--sp-4) + env(safe-area-inset-top)); }
+  .pattern {
+    background-color: var(--ink);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 240%22 width=%22240%22 height=%22240%22%3E%3Cdefs%3E%3Cg id=%22gun%22%3E%3Cpath d=%22M-26-8h40l4-4h8v10H2l-5 14h-9l3-14H-26Z%22/%3E%3Cpath d=%22M0-2q0 7 7 7%22/%3E%3C/g%3E%3Cg id=%22clock%22%3E%3Ccircle r=%2216%22/%3E%3Cpath d=%22M0-10V0l7 5%22/%3E%3C/g%3E%3Cg id=%22foot%22%3E%3Cellipse cx=%22-12%22 cy=%22-16%22 rx=%223.5%22 ry=%226%22 transform=%22rotate%28-20 -12 -16%29%22/%3E%3Cellipse cx=%22-3%22 cy=%22-5%22 rx=%223.5%22 ry=%226%22 transform=%22rotate%28-20 -3 -5%29%22/%3E%3Cellipse cx=%225%22 cy=%227%22 rx=%223.5%22 ry=%226%22 transform=%22rotate%28-20 5 7%29%22/%3E%3Cellipse cx=%2214%22 cy=%2218%22 rx=%223.5%22 ry=%226%22 transform=%22rotate%28-20 14 18%29%22/%3E%3C/g%3E%3Cg id=%22knife%22%3E%3Cpath d=%22M-12 12l26-26m-4-4l8 8m-34 26l6-6%22/%3E%3C/g%3E%3C/defs%3E%3Cg fill=%22none%22 stroke=%22%23C8102E%22 stroke-opacity=%22.18%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cuse href=%22%23gun%22 x=%2230%22 y=%2230%22/%3E%3Cuse href=%22%23foot%22 x=%22150%22 y=%2230%22/%3E%3Cuse href=%22%23clock%22 x=%2290%22 y=%2290%22/%3E%3Cuse href=%22%23knife%22 x=%22210%22 y=%2290%22/%3E%3Cuse href=%22%23gun%22 x=%22150%22 y=%22150%22/%3E%3Cuse href=%22%23foot%22 x=%2230%22 y=%22150%22/%3E%3Cuse href=%22%23clock%22 x=%22210%22 y=%22210%22/%3E%3Cuse href=%22%23knife%22 x=%2290%22 y=%22210%22/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 160px 160px;
   }
-  header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-  header p { color: var(--text-2); font-size: 14px; margin-top: 4px; }
+  .hero {
+    min-height: 140px;
+    display: flex; align-items: flex-end; padding: var(--sp-3) 0 0;
+  }
+  .hero h1 {
+    background: var(--ink); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm);
+    font-size: var(--fs-title); font-weight: var(--fw-heavy); letter-spacing: var(--ls-title); line-height: 1.35;
+  }
+  header p { color: var(--bone-muted); font-size: var(--fs-small); margin-top: var(--sp-2); }
+  /* 패턴 위 맨 글자용 ink 판 */
+  .plate { display: inline-block; background: var(--ink); padding: 2px var(--sp-2); border-radius: var(--r-sm); }
 
+  /* 탭 */
   .tabs {
     position: sticky; top: 0; z-index: 10;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-    padding: 8px 0;
-    background: var(--bg);
+    display: flex; gap: var(--sp-2);
+    padding: var(--sp-3) 0 var(--sp-2);
+    background: var(--ink);
   }
-  .tabs button {
-    min-height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-    color: var(--text-2);
-    font: inherit; font-size: 15px; font-weight: 600;
-    cursor: pointer;
+  .tab {
+    flex: 1; min-height: var(--tap); border-radius: var(--r-pill);
+    background: var(--surface); color: var(--bone-muted); border: 1px solid var(--line);
+    font: inherit; font-size: 15px; font-weight: var(--fw-bold); cursor: pointer;
+    transition: background var(--fade), color var(--fade);
   }
-  .tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .tab[aria-selected="true"] { background: var(--bone); color: var(--ink); border-color: var(--bone); }
 
-  .count { color: var(--text-2); font-size: 13px; margin: 8px 2px; }
+  .count { color: var(--bone-muted); font-size: var(--fs-caption); margin: var(--sp-2) 0; }
 
-  .cards { list-style: none; display: grid; gap: 10px; }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-  .card > button {
-    display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: start;
-    width: 100%; padding: 14px;
-    background: none; border: 0; color: inherit; font: inherit; text-align: left;
-    cursor: pointer;
-  }
-  .icon {
-    width: 48px; height: 48px; border-radius: 12px;
-    display: grid; place-items: center; font-size: 26px;
-    background: var(--surface-2);
-  }
-  .card.mafia .icon { background: var(--mafia-bg); }
-  .card.citizen .icon { background: var(--citizen-bg); }
-  .title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .title h2 { font-size: 17px; font-weight: 700; }
+  /* 팀 배지 */
   .badge {
-    font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 4px; flex: none;
+    font-size: var(--fs-caption); font-weight: var(--fw-bold); line-height: 1;
+    padding: 6px 10px; border-radius: var(--r-pill); letter-spacing: 0.02em;
   }
-  .badge.mafia { color: var(--mafia); background: var(--mafia-bg); }
-  .badge.citizen { color: var(--citizen); background: var(--citizen-bg); }
-  .ability { font-size: 14px; color: var(--text); margin-top: 4px; }
-  .meta { font-size: 12px; color: var(--text-2); margin-top: 6px; }
-  .chev {
-    color: var(--text-2); font-size: 14px; margin-top: 4px;
-    transition: transform .2s;
-  }
-  .card.open .chev { transform: rotate(180deg); }
-  .tip {
-    display: none;
-    margin: 0 14px 14px 74px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--surface-2);
-    font-size: 14px; color: var(--text);
-  }
-  .tip strong { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 2px; }
-  .card.open .tip { display: block; }
+  .badge.mafia { background: var(--blood); color: var(--blood-on); }
+  .badge.citizen { background: var(--citizen); color: var(--citizen-ink); }
 
-  section.info { margin-top: 28px; }
-  section.info h3 { font-size: 17px; margin-bottom: 10px; }
-  .box {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 14px;
+  /* 역할 카드 */
+  .cards { list-style: none; display: grid; gap: var(--sp-2); }
+  .role-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+    box-shadow: var(--shadow-card); overflow: hidden;
   }
-  .win { display: grid; gap: 10px; }
-  .win div { padding-left: 12px; border-left: 3px solid; font-size: 14px; }
-  .win .citizen { border-color: var(--citizen); }
-  .win .mafia { border-color: var(--mafia); }
-  .win b { display: block; font-size: 15px; }
-  ol.flow { padding-left: 20px; display: grid; gap: 8px; font-size: 14px; }
-  ol.flow b { font-size: 15px; }
-  ol.flow span { display: block; color: var(--text-2); }
-  .note { color: var(--text-2); font-size: 13px; margin-top: 20px; text-align: center; }
+  .role-card > button {
+    display: grid; grid-template-columns: 56px 1fr 20px; gap: var(--sp-3); align-items: start;
+    width: 100%; min-height: var(--tap); padding: var(--sp-3);
+    background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .role-card > button:active { background: var(--surface-2); }
+  .illu { display: block; width: 56px; height: 56px; }
+  .title { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+  .title h2 { font-size: 17px; font-weight: var(--fw-bold); line-height: 1.3; }
+  .ability { font-size: var(--fs-small); color: var(--bone); margin-top: var(--sp-1); }
+  .meta { font-size: var(--fs-caption); color: var(--bone-muted); margin-top: var(--sp-1); }
+  .chev {
+    width: 20px; height: 20px; margin-top: 2px; color: var(--bone-muted);
+    fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+    transition: transform var(--fade);
+  }
+  .role-card.open .chev { transform: rotate(180deg); }
+
+  /* 펼친 상태: 진행 방법 + 플레이 팁 */
+  .detail { display: none; padding: 0 var(--sp-3) var(--sp-3); }
+  .role-card.open .detail { display: grid; gap: var(--sp-2); }
+  .tip {
+    padding: var(--sp-3); border-radius: var(--r-md);
+    background: var(--surface-2); font-size: var(--fs-small); color: var(--bone);
+  }
+  .tip strong { display: block; font-size: var(--fs-caption); color: var(--bone-muted); margin-bottom: 2px; }
+
+  /* 승리 조건·진행 순서: 종이 박스 */
+  section.info { margin-top: var(--sp-6); }
+  section.info h3 { font-size: 17px; font-weight: var(--fw-bold); margin-bottom: var(--sp-3); }
+  .paper {
+    position: relative; background: var(--paper); color: var(--paper-ink);
+    border-radius: var(--r-sm); padding: var(--sp-5);
+    box-shadow: var(--shadow-paper);
+    font-size: var(--fs-body); line-height: var(--lh-body); font-weight: 500;
+  }
+  .paper::before {
+    content: ""; position: absolute; inset: 6px; border: 1px solid var(--paper-edge);
+    border-radius: 3px; pointer-events: none;
+  }
+  .paper .seal { position: absolute; top: -10px; right: 14px; width: 36px; height: 36px; }
+  .win { display: grid; gap: var(--sp-4); }
+  .win .badge { margin-bottom: var(--sp-1); }
+  .win .badge.citizen { box-shadow: 0 0 0 1px var(--paper-edge); }
+  ol.flow { padding-left: 20px; display: grid; gap: var(--sp-3); }
+  ol.flow b { font-weight: var(--fw-heavy); }
+  ol.flow span { display: block; font-size: var(--fs-small); }
+
+  .note-wrap { margin-top: var(--sp-5); text-align: center; }
+  .note { color: var(--bone-muted); font-size: var(--fs-caption); padding: var(--sp-2) var(--sp-3); }
 </style>
 </head>
-<body>
+<body class="pattern">
+<!-- 역할 일러스트 11종: design/illustrations/<역할 id>.svg 를 <symbol id="s-<역할 id>">로 한 번만 정의하고 <use>로 재사용(clipPath id 중복 방지) -->
+<svg class="sprite" aria-hidden="true" focusable="false"><symbol id="s-mafia" viewBox="0 0 120 120"><clipPath id="c-mafia"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-mafia)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M48 65l12 30 12-30q-12 7-24 0Z" fill="#EDE6D8"/><path d="M56.5 68h7l-1.5 4 4 24-6.5 8-6.5-8 4-24Z" fill="#C8102E"/><path d="M45 33C45 15 51 11 60 11s15 4 15 22Z M32 34q28-7 56 0q-28 6-56 0Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M45 33C45 15 51 11 60 11s15 4 15 22Z"/><path d="M32 34q28-7 56 0q-28 6-56 0Z"/></g></g></symbol><symbol id="s-spy" viewBox="0 0 120 120"><clipPath id="c-spy"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-spy)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M48 66l-10-20 14 9 2 13Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M72 66l10-20-14 9-2 13Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M50 70l8 22M70 70l-8 22" fill="none" stroke="#EDE6D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><g fill="#C8102E" stroke="#EDE6D8" stroke-width="1.8" stroke-linejoin="round"><path d="M42 36h15l-1 8q-7 4-13 0Z"/><path d="M63 36h15l-1 8q-7 4-13 0Z"/></g><path d="M57 38h6" fill="none" stroke="#EDE6D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></symbol><symbol id="s-madam" viewBox="0 0 120 120"><clipPath id="c-madam"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-madam)"><path d="M4 124C6 86 24 70 46 67q14 21 28 0c24 3 40 19 42 57Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 70 46 67q14 21 28 0c24 3 40 19 42 57Z"/></g><circle cx="46.0" cy="67.0" r="2.3" fill="#EDE6D8"/><circle cx="49.5" cy="71.6" r="2.3" fill="#EDE6D8"/><circle cx="53.0" cy="74.9" r="2.3" fill="#EDE6D8"/><circle cx="56.5" cy="76.8" r="2.3" fill="#EDE6D8"/><circle cx="60.0" cy="77.5" r="2.3" fill="#EDE6D8"/><circle cx="63.5" cy="76.8" r="2.3" fill="#EDE6D8"/><circle cx="67.0" cy="74.9" r="2.3" fill="#EDE6D8"/><circle cx="70.5" cy="71.6" r="2.3" fill="#EDE6D8"/><circle cx="74.0" cy="67.0" r="2.3" fill="#EDE6D8"/><path d="M47 52q6.5-6.5 13-1.5 6.5-5 13 1.5-5.5 8.5-13 8.5t-13-8.5Z" fill="#C8102E"/><path d="M49 52.5h22" fill="none" stroke="#0E0C0B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 30c0-13 7-18 16-18s16 5 16 18Z M16 36q44-16 88 0q-44 10-88 0Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M44 30c0-13 7-18 16-18s16 5 16 18Z"/><path d="M16 36q44-16 88 0q-44 10-88 0Z"/></g></g></symbol><symbol id="s-police" viewBox="0 0 120 120"><clipPath id="c-police"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-police)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M73 90q4 1 7-1 3 2 7 1 0 4 2 7-3 3-2 6-3 4-7 7-4-3-7-7 1-3-2-6 2-3 2-7Z" fill="#EDE6D8"/><path d="M34 23c6-2 12-8 26-10 14 2 20 8 26 10 1 1 1 3 0 4l-9 9H43l-9-9c-1-1-1-3 0-4Z M43 34h34v5q-4 6-17 6t-17-6Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M34 23c6-2 12-8 26-10 14 2 20 8 26 10 1 1 1 3 0 4l-9 9H43l-9-9c-1-1-1-3 0-4Z"/><path d="M43 34h34v5q-4 6-17 6t-17-6Z"/></g><path d="M56.5 17.5q3.5 1.5 7 0l1 2.5-1.5 3 1 4-4 2.5-4-2.5 1-4-1.5-3Z" fill="#EDE6D8"/></g></symbol><symbol id="s-doctor" viewBox="0 0 120 120"><clipPath id="c-doctor"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-doctor)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M49 67c-6 8-9 19-10 30" fill="none" stroke="#EDE6D8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="39" cy="102" r="6" fill="#EDE6D8"/><circle cx="39" cy="102" r="2.4" fill="#0E0C0B"/><path d="M71 67c5 7 9 14 9 22" fill="none" stroke="#EDE6D8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M73 106v-10a7 7 0 0 1 14 0v10" fill="none" stroke="#EDE6D8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="73" cy="107" r="2.4" fill="#EDE6D8"/><circle cx="87" cy="107" r="2.4" fill="#EDE6D8"/><path d="M42 38q18-6 36 0" fill="none" stroke="#EDE6D8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 38q18 8 36 0" fill="none" stroke="#EDE6D8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 41.5v-5" fill="none" stroke="#EDE6D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="26" r="11" fill="#EDE6D8"/><circle cx="60" cy="26" r="7" fill="none" stroke="#0E0C0B" stroke-width="1.6"/><circle cx="60" cy="26" r="2.4" fill="#0E0C0B"/></g></symbol><symbol id="s-soldier" viewBox="0 0 120 120"><clipPath id="c-soldier"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-soldier)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M41 46q19 26 38 0" fill="none" stroke="#EDE6D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 67q8 16 16 0" fill="none" stroke="#EDE6D8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 81h8v11l-4 2-4-2Z" fill="#EDE6D8"/><path d="M37 42c0-19 10-27 23-27s23 8 23 27Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 42h56q0 6-6 6H38q-6 0-6-6Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 30q16-6 32 0" fill="none" stroke="#EDE6D8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g></symbol><symbol id="s-politician" viewBox="0 0 120 120"><clipPath id="c-politician"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-politician)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M49 94l-5-15M71 94l5-15" fill="none" stroke="#EDE6D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="77" r="4" fill="#EDE6D8"/><circle cx="77" cy="77" r="4" fill="#EDE6D8"/><path d="M28 92h64l-6 32H34Z" fill="#EDE6D8"/><circle cx="60" cy="106" r="7" fill="#0E0C0B"/><circle cx="60" cy="106" r="3" fill="#EDE6D8"/></g></symbol><symbol id="s-medium" viewBox="0 0 120 120"><clipPath id="c-medium"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-medium)"><path d="M60 9C47 12 38 24 37 38c-1 12-5 22-15 32C12 80 6 100 4 124h112c-2-24-8-44-18-54-10-10-14-20-15-32-1-14-10-26-23-29Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M60 9C47 12 38 24 37 38c-1 12-5 22-15 32C12 80 6 100 4 124h112c-2-24-8-44-18-54-10-10-14-20-15-32-1-14-10-26-23-29Z"/></g><ellipse cx="60" cy="45" rx="11" ry="15" fill="#EDE6D8"/><circle cx="60" cy="97" r="13" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.5"/><path d="M52 92q3-6 9-6" fill="none" stroke="#EDE6D8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M49 110h22l-3 6H52Z" fill="#EDE6D8"/></g></symbol><symbol id="s-reporter" viewBox="0 0 120 120"><clipPath id="c-reporter"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-reporter)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M48 66l-3 21M72 66l3 21" fill="none" stroke="#EDE6D8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 86h40v24H40Z" fill="#EDE6D8"/><path d="M46 81h11v5H46Z" fill="#EDE6D8"/><path d="M69 82h6v4h-6Z" fill="#EDE6D8"/><circle cx="60" cy="98" r="8" fill="#0E0C0B"/><circle cx="60" cy="98" r="3.4" fill="#EDE6D8"/><path d="M45 33C45 15 51 11 60 11s15 4 15 22Z M32 34q28-7 56 0q-28 6-56 0Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M45 33C45 15 51 11 60 11s15 4 15 22Z"/><path d="M32 34q28-7 56 0q-28 6-56 0Z"/></g><path d="M67 18l9 2.5-3 12-9-2.5Z" fill="#EDE6D8"/></g></symbol><symbol id="s-priest" viewBox="0 0 120 120"><clipPath id="c-priest"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-priest)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M49 70l-5 54M71 70l5 54" fill="none" stroke="#EDE6D8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 66.5h8v7h-8Z" fill="#EDE6D8"/><path d="M57.5 80h5v9h8v5h-8v20h-5V94h-8v-5h8Z" fill="#EDE6D8"/></g></symbol><symbol id="s-citizen" viewBox="0 0 120 120"><clipPath id="c-citizen"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#c-citizen)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.8" stroke-linejoin="round"/><circle cx="60" cy="84" r="1.8" fill="#EDE6D8"/><circle cx="60" cy="96" r="1.8" fill="#EDE6D8"/></g></symbol></svg>
+
 <div class="wrap">
   <header>
-    <h1>🌙 마피아 게임 역할 사전</h1>
-    <p>카드를 누르면 플레이 팁을 볼 수 있어요.</p>
+    <div class="hero"><h1>마피아 게임 역할 사전</h1></div>
+    <p><span class="plate">카드를 누르면 진행 방법과 플레이 팁을 볼 수 있어요.</span></p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="팀 필터">
-    <button role="tab" data-filter="all" aria-selected="true">전체</button>
-    <button role="tab" data-filter="mafia" aria-selected="false">마피아팀</button>
-    <button role="tab" data-filter="citizen" aria-selected="false">시민팀</button>
+    <button class="tab" role="tab" type="button" data-filter="all" aria-selected="true">전체</button>
+    <button class="tab" role="tab" type="button" data-filter="mafia" aria-selected="false">마피아팀</button>
+    <button class="tab" role="tab" type="button" data-filter="citizen" aria-selected="false">시민팀</button>
   </nav>
 
-  <p class="count" id="count"></p>
+  <p class="count"><span class="plate" id="count"></span></p>
   <ul class="cards" id="cards"></ul>
 
   <section class="info">
-    <h3>승리 조건</h3>
-    <div class="box win">
-      <div class="citizen"><b>시민팀</b>마피아를 모두 제거하면 승리해요. 스파이·마담이 남아 있어도 시민팀 승리예요.</div>
-      <div class="mafia"><b>마피아팀</b>살아 있는 마피아팀 수가 시민팀 수와 같거나 많아지면 승리해요.</div>
+    <h3><span class="plate">승리 조건</span></h3>
+    <div class="paper win">
+      <svg class="seal" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l4 3 5-1 2 4 5 2-1 5 3 4-3 4 1 5-5 2-2 4-5-1-4 3-4-3-5 1-2-4-5-2 1-5-3-4 3-4-1-5 5-2 2-4 5 1Z" fill="#C8102E"/><circle cx="20" cy="20" r="10" fill="none" stroke="#0E0C0B" stroke-opacity=".35" stroke-width="1.5"/><path d="M15 25V15l5 6 5-6v10" fill="none" stroke="#0E0C0B" stroke-opacity=".35" stroke-width="2" stroke-linejoin="round"/></svg>
+      <div><span class="badge citizen">시민팀</span><p>마피아를 모두 제거하면 승리해요. 스파이·마담이 남아 있어도 시민팀 승리예요.</p></div>
+      <div><span class="badge mafia">마피아팀</span><p>살아 있는 마피아팀 수가 시민팀 수와 같거나 많아지면 승리해요.</p></div>
     </div>
   </section>
 
   <section class="info">
-    <h3>하루 진행 순서</h3>
-    <div class="box">
+    <h3><span class="plate">하루 진행 순서</span></h3>
+    <div class="paper">
       <ol class="flow">
-        <li><b>첫날 밤 · 배정의 밤</b><span>사회자가 머리를 짚어 역할을 알려 줘요. 마피아끼리 서로 확인해요.</span></li>
-        <li><b>첫날 낮 · 소개의 낮</b><span>돌아가며 이름과 역할을 말해요(거짓말 가능). 투표는 없어요.</span></li>
-        <li><b>둘째 날부터 반복</b><span>밤 → 아침 발표 → 토론 → 투표 → 판정</span></li>
+        <li><b>첫날 밤 · 배정의 밤</b><span>모두 고개를 숙이면 사회자가 머리를 짚어 역할을 알려 줘요. 마피아끼리 고개를 들어 서로 확인해요. 능력 사용과 살해는 없어요.</span></li>
+        <li><b>첫날 낮 · 소개의 낮</b><span>사회자가 정한 사람부터 시계 방향으로 이름과 역할을 말해요(거짓말 가능). 투표는 없어요.</span></li>
+        <li><b>밤</b><span>모두 고개를 숙여요. 사회자가 역할을 부르면 그 역할만 고개를 들고 8초 안에 대상을 가리켜요. 사회자는 죽은 역할도 부르는 척하니 소리로 추측하지 마세요.</span></li>
+        <li><b>아침 발표</b><span>지난밤 죽은 사람을 알려요. 아무도 죽지 않을 수도 있어요. 죽은 사람의 역할은 공개하지 않아요(기자 조사 결과는 예외).</span></li>
+        <li><b>토론</b><span>3분 동안 자유롭게 누가 마피아인지 이야기해요.</span></li>
+        <li><b>투표</b><span>셋 하면 의심되는 사람을 가리켜요. 가장 많이 지목된 사람이 30초 최후 변론을 하고, 살아 있는 사람의 과반이 손을 들어 찬성하면 처형돼요. 최다 득표가 동률이면 처형하지 않아요.</span></li>
+        <li><b>판정</b><span>누가 죽거나 처형될 때마다 승리 조건을 확인해요. 승부가 나지 않았으면 다시 밤으로 돌아가요.</span></li>
       </ol>
     </div>
   </section>
 
-  <p class="note">내 역할은 화면이 아니라 사회자가 머리를 짚어 알려 줘요.<br>죽은 사람은 말하거나 손짓할 수 없어요.</p>
+  <div class="note-wrap"><p class="note plate">내 역할은 화면이 아니라 사회자가 머리를 짚어 알려 줘요.<br>죽은 사람은 말하거나 손짓할 수 없어요.</p></div>
 </div>
 
 <script>
   // host.html의 ROLES와 같은 내용을 유지할 것
+  // 일러스트는 역할 id로 찾음: design/illustrations/<id>.svg = 이 파일의 <symbol id="s-<id>">
   const ROLES = [
-    { id: 'mafia', name: '마피아', team: 'mafia', icon: '🔪', timing: '매 밤', level: '기본',
-      ability: '마피아끼리 합의해 매 밤 1명을 지목해 살해해요.',
-      tip: '낮에는 시민인 척 자연스럽게 의견을 내세요. 같은 편 마피아를 너무 감싸면 의심받아요.' },
-    { id: 'spy', name: '스파이', team: 'mafia', icon: '🕵️', timing: '매 밤', level: '중',
+    { id: 'mafia', name: '마피아', team: 'mafia', timing: '매 밤', level: '기본',
+      ability: '마피아끼리 합의해 매 밤 1명을 지목해 살해해요. 의사가 지킨 사람과 처음 공격받은 군인은 살아남아요.',
+      tip: '낮에는 시민인 척 자연스럽게 의견을 내세요. 같은 편 마피아를 너무 감싸면 의심받아요. 마피아가 모두 죽으면 스파이·마담이 남아 있어도 시민팀이 이기니 끝까지 살아남으세요.' },
+    { id: 'spy', name: '스파이', team: 'mafia', timing: '매 밤', level: '중',
       ability: '매 밤 1명의 역할을 확인해요. 대상이 마피아면 접선해 서로 알게 돼요.',
-      tip: '접선 전에는 마피아가 누군지 몰라요. 경찰 조사에는 마피아로 나오니 조심하세요.' },
-    { id: 'madam', name: '마담', team: 'mafia', icon: '💋', timing: '낮 투표', level: '중',
-      ability: '낮 투표에서 가리킨 사람은 그날 밤 능력을 쓰지 못해요.',
-      tip: '경찰·의사처럼 보이는 사람을 가리키면 효과가 커요. 경찰 조사에는 마피아로 나와요.' },
-    { id: 'police', name: '경찰', team: 'citizen', icon: '👮', timing: '매 밤', level: '기본',
-      ability: '매 밤 1명이 마피아인지 아닌지 확인해요.',
-      tip: '결과를 너무 빨리 밝히면 마피아의 표적이 돼요. 확실한 정보가 모였을 때 공개하세요.' },
-    { id: 'doctor', name: '의사', team: 'citizen', icon: '🩺', timing: '매 밤', level: '기본',
+      tip: '접선 전에는 마피아가 누군지 몰라요. 경찰 조사에는 마피아로 나오니 조심하세요. 시민인 척 역할을 주장해 시민팀을 헷갈리게 하는 것도 방법이에요.' },
+    { id: 'madam', name: '마담', team: 'mafia', timing: '낮 투표', level: '중',
+      ability: '낮 투표에서 가리킨 사람은 그날 밤 능력을 쓰지 못해요. 처형이 없거나 동률이어도 효과가 있어요.',
+      tip: '경찰·의사처럼 보이는 사람을 가리키면 효과가 커요. 경찰 조사에는 마피아로 나와요. 마피아를 가리키면 그 마피아도 그날 밤 지목하지 못하니 주의하세요.' },
+    { id: 'police', name: '경찰', team: 'citizen', timing: '매 밤', level: '기본',
+      ability: '매 밤 1명이 마피아인지 아닌지 확인해요. 스파이·마담도 마피아로 나와요.',
+      tip: '결과를 너무 빨리 밝히면 마피아의 표적이 돼요. 확실한 정보가 모였을 때 공개하세요. 역할을 밝힌 뒤에는 의사가 지켜 주기를 기대할 수 있어요.' },
+    { id: 'doctor', name: '의사', team: 'citizen', timing: '매 밤', level: '기본',
       ability: '매 밤 1명을 지정해요. 마피아가 그 사람을 지목하면 살려요. 자기 자신·같은 사람 연속 보호도 돼요.',
-      tip: '역할을 밝힌 경찰처럼 마피아가 노릴 만한 사람을 지켜 주세요.' },
-    { id: 'soldier', name: '군인', team: 'citizen', icon: '🪖', timing: '자동', level: '하',
-      ability: '마피아의 공격을 1회 버텨요.',
+      tip: '역할을 밝힌 경찰처럼 마피아가 노릴 만한 사람을 지켜 주세요. 내가 의심받아 표적이 될 것 같으면 나를 지켜도 돼요.' },
+    { id: 'soldier', name: '군인', team: 'citizen', timing: '자동', level: '하',
+      ability: '마피아의 공격을 1회 버텨요. 두 번째 공격부터는 죽어요.',
       tip: '밤 공격은 한 번 버티지만 투표로는 처형될 수 있어요. 낮에 의심받지 않게 주의하세요.' },
-    { id: 'politician', name: '정치인', team: 'citizen', icon: '🎩', timing: '자동', level: '하',
-      ability: '투표로 처형되지 않아요.',
-      tip: '처형 걱정이 없으니 과감하게 토론을 이끌어 보세요. 밤 공격에는 죽을 수 있어요.' },
-    { id: 'medium', name: '영매', team: 'citizen', icon: '🔮', timing: '매 밤', level: '중',
-      ability: '매 밤 사망자 1명의 역할을 확인해요.',
-      tip: '죽은 사람의 역할을 알면 누가 거짓말을 했는지 추리할 수 있어요.' },
-    { id: 'reporter', name: '기자', team: 'citizen', icon: '📰', timing: '게임 중 1회', level: '중',
-      ability: '1명의 역할을 조사해 다음 날 아침 모두에게 공개해요.',
-      tip: '한 번뿐이니 가장 의심되는 사람에게 쓰세요. 조사한 밤에 기자가 죽으면 결과는 공개되지 않아요.' },
-    { id: 'priest', name: '성직자', team: 'citizen', icon: '✝️', timing: '게임 중 1회', level: '중',
-      ability: '사망자 1명을 부활시켜요. 중도 퇴장한 사람은 부활시킬 수 없어요.',
-      tip: '경찰처럼 중요한 역할이 죽었을 때 쓰면 판을 뒤집을 수 있어요.' },
-    { id: 'citizen', name: '시민', team: 'citizen', icon: '👤', timing: '-', level: '기본',
+    { id: 'politician', name: '정치인', team: 'citizen', timing: '자동', level: '하',
+      ability: '투표로 처형되지 않아요. 처형이 결정되면 정치인임이 모두에게 공개돼요.',
+      tip: '처형 걱정이 없으니 과감하게 토론을 이끌어 보세요. 밤 공격에는 죽을 수 있어요. 정치인임이 공개되면 마피아의 표적이 되기 쉬워요.' },
+    { id: 'medium', name: '영매', team: 'citizen', timing: '매 밤', level: '중',
+      ability: '매 밤 사망자 1명을 가리켜 그 사람의 역할을 확인해요.',
+      tip: '죽은 사람의 역할을 알면 누가 거짓말을 했는지 추리할 수 있어요. 마담에게 가리켜진 날 밤에는 능력을 쓸 수 없어요.' },
+    { id: 'reporter', name: '기자', team: 'citizen', timing: '게임 중 1회', level: '중',
+      ability: '1명의 역할을 조사해 다음 날 아침 모두에게 공개해요. 게임 중 한 번만 쓸 수 있어요.',
+      tip: '한 번뿐이니 가장 의심되는 사람에게 쓰세요. 조사한 밤에 기자가 죽으면 결과는 공개되지 않아요. 마담에게 가리켜져 쓰지 못한 밤은 횟수가 줄지 않아요.' },
+    { id: 'priest', name: '성직자', team: 'citizen', timing: '게임 중 1회', level: '중',
+      ability: '사망자 1명을 부활시켜요. 중도 퇴장한 사람은 부활시킬 수 없어요. 게임 중 한 번만 쓸 수 있어요.',
+      tip: '경찰처럼 중요한 역할이 죽었을 때 쓰면 판을 뒤집을 수 있어요. 마담에게 가리켜져 쓰지 못한 밤은 횟수가 줄지 않아요.' },
+    { id: 'citizen', name: '시민', team: 'citizen', timing: '-', level: '기본',
       ability: '능력이 없어요. 토론과 투표로 마피아를 찾아요.',
       tip: '누가 누구를 감싸고 누구에게 투표했는지 기억하세요. 시민팀의 가장 큰 힘은 표예요.' },
   ];
+  // 게스트 전용: 이 역할이 게임에서 실제로 하는 일(docs/rules.md 기준). host.html에는 없음
+  const GUIDE = {
+    mafia: '첫날 밤에는 고개를 들어 다른 마피아와 얼굴만 확인해요(살해 없음). 둘째 밤부터 사회자가 부르면 고개를 들고 8초 안에 함께 1명을 가리켜요. 접선한 스파이도 같이 고개를 들어요. 지목이 갈리면 8초를 더 주고, 마지막으로 가리킨 사람으로 정해져요.',
+    spy: '사회자가 부르면 고개를 들고 1명을 가리켜요. 사회자가 그 사람의 역할명을 3초 동안 보여 줘요. 마피아를 찾으면 접선하고, 다음 밤부터 마피아와 함께 고개를 들어요.',
+    madam: '밤에는 따로 부르지 않아요. 낮 투표에서 셋 하면 가리키는 사람이 그대로 기록되고, 그 사람은 그날 밤 능력을 쓰지 못해요.',
+    police: '사회자가 부르면 고개를 들고 1명을 가리켜요. 마피아면 사회자가 엄지를 위로, 아니면 아래로 들어 알려 줘요.',
+    doctor: '사회자가 부르면 고개를 들고 지킬 사람 1명을 가리켜요. 마피아가 그 사람을 지목했다면 아침 발표에서 "아무도 죽지 않았습니다"라고 나와요.',
+    soldier: '밤에 고개를 들 일이 없어요. 처음 공격받은 밤에는 살아남고, 아침 발표는 "아무도 죽지 않았습니다"로 나와요.',
+    politician: '밤에 고개를 들 일이 없어요. 투표로 처형이 결정되면 사회자가 "[이름]님은 정치인이므로 처형되지 않았습니다"라고 알려요.',
+    medium: '사회자가 부르면 고개를 들고 죽은 사람 1명을 가리켜요. 사회자가 그 사람의 역할명을 3초 동안 보여 줘요.',
+    reporter: '쓰고 싶은 밤, 사회자가 부르면 고개를 들고 조사할 1명을 가리켜요. 사회자가 역할명을 3초 동안 보여 주고, 다음 날 아침 "기자의 조사 결과, [이름]님은 [역할]입니다"라고 모두에게 알려요.',
+    priest: '쓰고 싶은 밤, 사회자가 부르면 고개를 들고 되살릴 사람을 가리켜요. 그날 밤 죽은 사람은 고를 수 없어요. 아침 발표에서 "[이름]님이 부활했습니다"라고 알리고, 부활한 사람은 원래 역할과 능력을 그대로 가져요.',
+    citizen: '밤에는 계속 고개를 숙이고 있어요. 낮 토론에서 의견을 내고, 투표 때 셋 하면 의심되는 사람을 가리켜요.',
+  };
   const TEAM_NAME = { mafia: '마피아팀', citizen: '시민팀' };
+  const illu = (id, cls) => `<svg class="${cls}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#s-${id}"/></svg>`;
 
   const listEl = document.getElementById('cards');
   const countEl = document.getElementById('count');
-  const tabs = document.querySelectorAll('.tabs button');
+  const tabs = document.querySelectorAll('.tabs .tab');
 
   listEl.innerHTML = ROLES.map(r => `
-    <li class="card ${r.team}" data-team="${r.team}">
-      <button aria-expanded="false" aria-controls="tip-${r.id}">
-        <span class="icon" aria-hidden="true">${r.icon}</span>
+    <li class="role-card ${r.team}" data-team="${r.team}">
+      <button type="button" aria-expanded="false" aria-controls="tip-${r.id}">
+        ${illu(r.id, 'illu')}
         <span>
           <span class="title"><h2>${r.name}</h2><span class="badge ${r.team}">${TEAM_NAME[r.team]}</span></span>
           <p class="ability">${r.ability}</p>
           <p class="meta">사용 시점 · ${r.timing}　난이도 · ${r.level}</p>
         </span>
-        <span class="chev" aria-hidden="true">▼</span>
+        <svg class="chev" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8l5 5 5-5"/></svg>
       </button>
-      <p class="tip" id="tip-${r.id}"><strong>플레이 팁</strong>${r.tip}</p>
+      <div class="detail" id="tip-${r.id}">
+        <p class="tip"><strong>이렇게 진행돼요</strong>${GUIDE[r.id]}</p>
+        <p class="tip"><strong>플레이 팁</strong>${r.tip}</p>
+      </div>
     </li>`).join('');
 
   listEl.addEventListener('click', e => {
-    const btn = e.target.closest('.card > button');
+    const btn = e.target.closest('.role-card > button');
     if (!btn) return;
     const card = btn.parentElement;
     const open = card.classList.toggle('open');
@@ -230,7 +374,7 @@
 
   function applyFilter(filter) {
     let shown = 0;
-    listEl.querySelectorAll('.card').forEach(card => {
+    listEl.querySelectorAll('.role-card').forEach(card => {
       const visible = filter === 'all' || card.dataset.team === filter;
       card.hidden = !visible;
       if (visible) shown++;

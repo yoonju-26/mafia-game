@@ -1,0 +1,117 @@
+/* =========================================================
+   마피아 게임 디자인 토큰 (1단계 시안)
+   - 주간(기본): :root
+   - 야간: [data-phase="night"] 를 붙인 요소와 그 안쪽 전체
+     (host.html은 밤 단계 동안 <body data-phase="night"> 로 전환)
+   - 색은 브리프 7종(ink·surface·blood·bone·paper·cta·citizen)과
+     그 명암 변형(-2, -muted, -edge, -pressed, -on)만 사용함.
+   ========================================================= */
+
+:root {
+  /* ---------- 색: 주간 ---------- */
+  --ink: #0E0C0B;          /* 배경. 따뜻한 검정 */
+  --surface: #1A1614;      /* 카드·패널 */
+  --surface-2: #26201D;    /* 눌림·선택된 탭·스테퍼 칸 */
+  --line: #3D3430;         /* 얇은 테두리·구분선 */
+
+  --bone: #EDE6D8;         /* 기본 글자, 일러스트 흰 면 */
+  --bone-muted: #ABA295;   /* 보조 글자(메타·설명) */
+
+  --blood: #C8102E;        /* 키컬러·마피아팀·사망·위험. 본문 글자색 금지 */
+  --blood-on: #F6EEE4;     /* blood 위 글자(배지·위험 버튼) */
+
+  --paper: #EFE3C6;        /* 안내(대본) 종이 박스 */
+  --paper-ink: #0E0C0B;    /* 종이 위 글자 */
+  --paper-edge: #C9B78F;   /* 종이 안쪽 테두리선 */
+
+  --cta: #E9B526;          /* 진행 버튼. 머스타드(종이보다 채도 확실히 높음) */
+  --cta-pressed: #C99512;
+  --cta-ink: #0E0C0B;
+  --cta-disabled: #4A3F2A; /* 비활성 버튼 면 */
+  --cta-disabled-ink: #9C907A;
+
+  --citizen: #D8D0C1;      /* 시민팀 배지(무채색 뼈색) */
+  --citizen-ink: #0E0C0B;
+
+  /* 일러스트 3색 (SVG 안에서는 같은 값의 hex를 직접 씀) */
+  --illu-ink: #0E0C0B;
+  --illu-bone: #EDE6D8;
+  --illu-blood: #C8102E;
+
+  /* ---------- 서체 ---------- */
+  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --fs-caption: 13px;
+  --fs-small: 14px;
+  --fs-body: 16px;
+  --fs-script: 20px;       /* 대본(종이 박스). 화면에서 가장 큰 본문 */
+  --fs-title: 22px;
+  --fs-display: 30px;      /* 결과·단계 제목 */
+  --fw-regular: 400;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  --ls-title: 0.08em;      /* 제목 자간(분위기) */
+  --lh-body: 1.55;
+  --lh-script: 1.6;
+
+  /* ---------- 간격 ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* ---------- 크기 ---------- */
+  --tap: 44px;             /* 최소 터치 영역 */
+  --cta-h: 56px;           /* 진행 버튼 높이 */
+  --page-max: 480px;
+  --icon-sm: 48px;         /* 일러스트 아이콘 최소 크기 */
+
+  /* ---------- 라운드 ---------- */
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  /* ---------- 그림자 ---------- */
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-paper: 0 2px 0 rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.55);
+  --shadow-cta: 0 4px 16px rgba(233, 181, 38, 0.18);
+
+  /* ---------- 움직임 ---------- */
+  --fade: 0.18s ease;      /* 0.2초 이하만 */
+}
+
+/* =========================================================
+   야간: 화면 전체 밝기를 크게 낮춤. 일러스트·패턴은 쓰지 않음.
+   본문 대비 4.5:1은 유지.
+   ========================================================= */
+[data-phase="night"] {
+  --ink: #050404;
+  --surface: #0D0B0A;
+  --surface-2: #161211;
+  --line: #262019;
+
+  --bone: #9A9286;
+  --bone-muted: #887F74;
+
+  --blood: #8C0B20;
+  --blood-on: #D4CABB;
+
+  --paper: #221C15;        /* 어두운 종이 */
+  --paper-ink: #C2B497;
+  --paper-edge: #3A3024;
+
+  --cta: #9A7822;          /* 낮춘 머스타드. 여전히 종이와 구분됨 */
+  --cta-pressed: #7E6219;
+  --cta-ink: #050404;
+  --cta-disabled: #241E14;
+  --cta-disabled-ink: #6C6253;
+
+  --citizen: #8E877C;
+  --citizen-ink: #050404;
+
+  --shadow-card: none;
+  --shadow-paper: none;
+  --shadow-cta: none;
+}
