@@ -380,12 +380,12 @@ const NON_CITIZEN_IDS = ROLES.map(r => r.id).filter(id => id !== 'citizen');
 const ASSIGN_ORDER = ['mafia', 'spy', 'madam', 'police', 'doctor', 'soldier', 'politician', 'medium', 'reporter', 'priest']; // 결정 19
 const NIGHT_ORDER = ['mafia', 'doctor', 'police', 'spy', 'medium', 'reporter', 'priest']; // 밤 처리 순서 1~5
 const SPECIAL_FILL = ['soldier', 'politician', 'medium', 'reporter', 'priest'];
-// 인원별 배분표: [마피아, 마피아 보조(스파이, 결정 11), 경찰, 의사, 특수 시민, 일반 시민]
+// 인원별 배분표(결정 41, 6~8명은 결정 42): [마피아, 마피아 보조(1명=스파이, 2명=스파이·마담, 결정 11), 경찰, 의사, 특수 시민, 일반 시민]
 const REC_TABLE = {
-  6: [1, 0, 1, 1, 0, 3], 7: [2, 0, 1, 1, 0, 3], 8: [2, 0, 1, 1, 1, 3], 9: [2, 1, 1, 1, 1, 3],
-  10: [2, 1, 1, 1, 2, 3], 11: [3, 0, 1, 1, 2, 4], 12: [3, 1, 1, 1, 3, 3], 13: [3, 1, 1, 1, 3, 4],
-  14: [3, 1, 1, 1, 4, 4], 15: [4, 1, 1, 1, 4, 4], 16: [4, 1, 1, 1, 4, 5],
-  17: [4, 1, 1, 1, 5, 5], 18: [4, 1, 1, 1, 5, 6], 19: [5, 1, 1, 1, 5, 6], 20: [5, 1, 1, 1, 5, 7], // 결정 37
+  6: [1, 0, 1, 1, 0, 3], 7: [2, 0, 1, 1, 0, 3], 8: [2, 0, 1, 1, 1, 3], 9: [2, 1, 1, 1, 2, 2],
+  10: [2, 1, 1, 1, 2, 3], 11: [2, 1, 1, 1, 3, 3], 12: [3, 1, 1, 1, 3, 3], 13: [3, 1, 1, 1, 3, 4],
+  14: [3, 1, 1, 1, 4, 4], 15: [3, 2, 2, 1, 3, 4], 16: [3, 2, 2, 1, 4, 4],
+  17: [3, 2, 2, 1, 4, 5], 18: [3, 2, 2, 1, 5, 5], 19: [4, 2, 2, 1, 5, 5], 20: [4, 2, 2, 1, 5, 6],
 };
 const MIN_PLAYERS = 6, MAX_PLAYERS = 20; // 결정 37
 const CALL_SEC = 8, DISCUSS_SEC = 180, DEFENSE_SEC = 30, SHOW_SEC = 3, LONG_PRESS_MS = 600;
@@ -401,7 +401,7 @@ const L = {
   recommended(n) {
     const r = REC_TABLE[n]; const c = L.emptyCounts();
     if (!r) return c;
-    c.mafia = r[0]; c.spy = r[1]; c.police = r[2]; c.doctor = r[3];
+    c.mafia = r[0]; c.spy = r[1] > 0 ? 1 : 0; c.madam = r[1] > 1 ? 1 : 0; c.police = r[2]; c.doctor = r[3];
     for (let i = 0; i < r[4]; i++) c[SPECIAL_FILL[i]]++;
     return c;
   },
@@ -1260,12 +1260,18 @@ const HostTests = {
     T('01 구성: 마피아 0명이면 진행 불가', () => { const c = L.recommended(8); c.mafia = 0; const v = L.validateRoleConfig(c, 8); return !v.ok && v.blocks.includes('마피아가 0명입니다.') || v; });
     T('02 구성: 마피아팀 ≥ 시민팀이면 진행 불가(6명·마피아 3)', () => { const c = L.recommended(6); c.mafia = 3; const v = L.validateRoleConfig(c, 6); return !v.ok && v.blocks.some(b => b.startsWith('마피아팀이 시민팀')) || v; });
     T('03 구성: 일반 시민 음수면 진행 불가', () => { const c = L.recommended(6); c.soldier = 4; const v = L.validateRoleConfig(c, 6); return !v.ok && v.blocks.includes('일반 시민이 음수입니다.') || v; });
-    T('04 구성: 권장안 6~20명 모두 진행 가능, 일반 시민 수 표와 일치', () => {
-      for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) { const v = L.validateRoleConfig(L.recommended(n), n); if (!v.ok) return n + '명 ' + v.blocks; if (v.citizen !== REC_TABLE[n][5]) return n + '명 시민 ' + v.citizen; }
+    T('04 구성: 권장안 6~20명 모두 진행 가능, 7~20명 경고 없음(6명은 20% 미만 경고 허용), 배분표(결정 41·42)와 일치', () => {
+      const want = { 6: [1, 0, 1, 1, 0, 3], 7: [2, 0, 1, 1, 0, 3], 8: [2, 0, 1, 1, 1, 3], 9: [2, 1, 1, 1, 2, 2], 10: [2, 1, 1, 1, 2, 3], 11: [2, 1, 1, 1, 3, 3], 12: [3, 1, 1, 1, 3, 3], 13: [3, 1, 1, 1, 3, 4], 14: [3, 1, 1, 1, 4, 4], 15: [3, 2, 2, 1, 3, 4], 16: [3, 2, 2, 1, 4, 4], 17: [3, 2, 2, 1, 4, 5], 18: [3, 2, 2, 1, 5, 5], 19: [4, 2, 2, 1, 5, 5], 20: [4, 2, 2, 1, 5, 6] };
+      for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
+        const k = L.recommended(n); const v = L.validateRoleConfig(k, n);
+        if (!v.ok) return n + '명 ' + v.blocks; if (n === 6 ? !eq(v.warns, ['마피아팀 비중이 20% 미만입니다.']) : v.warns.length) return n + '명 경고 ' + v.warns;
+        const got = [k.mafia, k.spy + k.madam, k.police, k.doctor, k.soldier + k.politician + k.medium + k.reporter + k.priest, v.citizen];
+        if (!eq(got, want[n]) || got.reduce((a, x) => a + x, 0) !== n) return n + '명 ' + JSON.stringify(got);
+      }
       return true;
     });
-    T('05 구성: 비중 35% 이상 경고(8명·마피아 3), 20% 미만 경고(11명·마피아 2)', () => {
-      const a = L.recommended(8); a.mafia = 3; const b = L.recommended(11); b.mafia = 2;
+    T('05 구성: 비중 35% 이상 경고(8명·마피아 3), 20% 미만 경고(11명·마피아 1)', () => {
+      const a = L.recommended(8); a.mafia = 3; const b = L.recommended(11); b.mafia = 1;
       return L.validateRoleConfig(a, 8).warns.includes('마피아팀 비중이 35% 이상입니다.') && L.validateRoleConfig(b, 11).warns.includes('마피아팀 비중이 20% 미만입니다.') || 'warn 없음';
     });
     T('06 구성: 특수 시민 채움 순서 군인→정치인→영매→기자', () => { const c = L.recommended(14); return eq([c.soldier, c.politician, c.medium, c.reporter, c.priest], [1, 1, 1, 1, 0]); });
@@ -1361,7 +1367,7 @@ const HostTests = {
       L.assignQueue(s.counts).forEach(r => { L.randomPick(s, r, s.counts[r]); L.randomPick(s, r, s.counts[r]); });
       L.fillCitizens(s);
       const cnt = {}; s.players.forEach(p => { cnt[p.role] = (cnt[p.role] || 0) + 1; });
-      return eq([cnt.mafia, cnt.spy, cnt.police, cnt.doctor, cnt.soldier, cnt.politician, cnt.medium, cnt.reporter, cnt.citizen], [4, 1, 1, 1, 1, 1, 1, 1, 5]);
+      return eq([cnt.mafia, cnt.spy, cnt.madam, cnt.police, cnt.doctor, cnt.soldier, cnt.politician, cnt.medium, cnt.reporter, cnt.citizen], [3, 1, 1, 2, 1, 1, 1, 1, 1, 4]);
     });
     T('40 배정 순서: 마피아→마피아 보조→경찰→의사→특수 시민(결정 19)', () => { const c = L.emptyCounts(); Object.keys(c).forEach(k => { c[k] = 1; }); return eq(L.assignQueue(c), ['mafia', 'spy', 'madam', 'police', 'doctor', 'soldier', 'politician', 'medium', 'reporter', 'priest']); });
     T('41 같은 멤버로 새 게임: 이름 유지, 인원 줄이면 뒤쪽 좌석 삭제·늘리면 빈 좌석', () => {
@@ -1379,10 +1385,10 @@ const HostTests = {
       return eq([s.vote.result.executed, s.players[1].alive, s.sealed, L.stepInfo(s, 'police').reason], [true, false, 2, '봉인됨']);
     });
     T('47 밤 진행 중 퇴장으로 승패 결정 → 즉시 결과 화면(결정 36)', () => { const s = H.mk(['mafia', 'police', 'citizen', 'citizen', 'citizen', 'citizen']); Flow.toNight(s); Flow.exit(s, 0); return eq([s.winner, s.screen], ['citizen', 'result']); });
-    T('48 인원 범위 6~20: 범위 밖으로 못 늘리고 줄임, 17~20명 권장안 표와 일치(결정 37)', () => {
+    T('48 인원 범위 6~20: 범위 밖으로 못 늘리고 줄임, 17~20명 권장안 표와 일치(결정 37·41)', () => {
       const s = freshState(); Flow.setN(s, 20); const a = s.n; Flow.setN(s, 21); const b = s.n; Flow.setN(s, 5); const c = s.n;
-      const r = [17, 18, 19, 20].map(n => { const k = L.recommended(n); return [k.mafia, k.spy, k.police, k.doctor, k.soldier + k.politician + k.medium + k.reporter + k.priest, L.citizenCount(k, n)]; });
-      return eq([a, b, c, r, L.recommended(17).priest], [20, 20, 6, [[4, 1, 1, 1, 5, 5], [4, 1, 1, 1, 5, 6], [5, 1, 1, 1, 5, 6], [5, 1, 1, 1, 5, 7]], 1]);
+      const r = [17, 18, 19, 20].map(n => { const k = L.recommended(n); return [k.mafia, k.spy + k.madam, k.police, k.doctor, k.soldier + k.politician + k.medium + k.reporter + k.priest, L.citizenCount(k, n)]; });
+      return eq([a, b, c, r, L.recommended(18).priest], [20, 20, 6, [[3, 2, 2, 1, 4, 5], [3, 2, 2, 1, 5, 5], [4, 2, 2, 1, 5, 5], [4, 2, 2, 1, 5, 6]], 1]);
     });
     T('49 한 판 진행(20명): 배정 → 밤 → 투표 반복 → 시민팀 승리(결정 37)', () => {
       const s = freshState(); Flow.setN(s, 20); s.names = s.names.map((x, i) => 'P' + (i + 1)); Flow.toConfig(s);
@@ -1426,6 +1432,16 @@ const HostTests = {
         S.screen = 'assign'; const pre = look();
         return eq([day, night, check, pre], [[6, 6, 0], [6, 0, 0], [6, 0, 0], [0, 0, 0]]);
       } finally { S = keepS; }
+    });
+    T('53 권장안 등장 인원: 스파이 9명부터, 마담·경찰 2명 15명부터, 특수 시민 8명부터(결정 11·41·42)', () => {
+      for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
+        const k = L.recommended(n); const sp = k.soldier + k.politician + k.medium + k.reporter + k.priest;
+        if (!eq([k.spy, k.madam, k.police, sp > 0], [n >= 9 ? 1 : 0, n >= 15 ? 1 : 0, n >= 15 ? 2 : 1, n >= 8])) return n + '명 ' + [k.spy, k.madam, k.police, sp];
+      }
+      const s = freshState(); Flow.setN(s, 15); Flow.toConfig(s); Flow.toAssign(s);
+      const q = L.assignQueue(s.counts); q.forEach(r => L.randomPick(s, r, s.counts[r])); L.fillCitizens(s);
+      const cnt = r => s.players.filter(p => p.role === r).length;
+      return eq([q.slice(0, 3), cnt('spy'), cnt('madam'), cnt('police')], [['mafia', 'spy', 'madam'], 1, 1, 2]);
     });
     T('42 한 판 진행(6명): 밤 사망 → 투표 처형 → 시민팀 승리', () => {
       const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen']); s.day = 1;
