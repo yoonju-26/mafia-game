@@ -904,6 +904,7 @@ const Screens = {
     if (role === 'mafia' && info.contactedSpies.length) notes += `<div class="note">접선한 스파이(<b>${info.contactedSpies.map(x => esc(nm(S, x))).join(', ')}</b>)도 함께 눈을 뜹니다.</div>`;
     if (role === 'mafia' && info.active && info.sealedNames.length) notes += `<div class="note">봉인된 마피아(<b>${info.sealedNames.map(esc).join(', ')}</b>)는 지목할 수 없습니다. 다른 마피아가 지목합니다.</div>`;
     if (role === 'spy' && info.active) notes += '';
+    if ((role === 'reporter' || role === 'priest') && info.active) notes += '<div class="note">쓰지 않는다면 좌석을 탭하지 말고 넘기세요. 사용권은 그대로 남습니다(결정 40).</div>';
     const hint = role === 'medium' ? '사망자 좌석을 탭하세요.' : role === 'priest' ? '부활시킬 사망자 좌석을 탭하세요(퇴장자 제외).' : '가리킨 대상 좌석을 탭하세요.';
     let extra = '';
     if (info.active && target != null) {
