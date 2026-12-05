@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0C0B">
+<meta name="color-scheme" content="dark">
+<title>마피아 사회자</title>
+<style>
+/* =========================================================
+   마피아 게임 디자인 토큰 (1단계 시안)
+   - 주간(기본): :root
+   - 야간: [data-phase="night"] 를 붙인 요소와 그 안쪽 전체
+     (host.html은 밤 단계 동안 <body data-phase="night"> 로 전환)
+   - 색은 브리프 7종(ink·surface·blood·bone·paper·cta·citizen)과
+     그 명암 변형(-2, -muted, -edge, -pressed, -on)만 사용함.
+   ========================================================= */
+
+:root {
+  /* ---------- 색: 주간 ---------- */
+  --ink: #0E0C0B;          /* 배경. 따뜻한 검정 */
+  --surface: #1A1614;      /* 카드·패널 */
+  --surface-2: #26201D;    /* 눌림·선택된 탭·스테퍼 칸 */
+  --line: #3D3430;         /* 얇은 테두리·구분선 */
+
+  --bone: #EDE6D8;         /* 기본 글자, 일러스트 흰 면 */
+  --bone-muted: #ABA295;   /* 보조 글자(메타·설명) */
+
+  --blood: #C8102E;        /* 키컬러·마피아팀·사망·위험. 본문 글자색 금지 */
+  --blood-on: #F6EEE4;     /* blood 위 글자(배지·위험 버튼) */
+
+  --paper: #EFE3C6;        /* 안내(대본) 종이 박스 */
+  --paper-ink: #0E0C0B;    /* 종이 위 글자 */
+  --paper-edge: #C9B78F;   /* 종이 안쪽 테두리선 */
+
+  --cta: #E9B526;          /* 진행 버튼. 머스타드(종이보다 채도 확실히 높음) */
+  --cta-pressed: #C99512;
+  --cta-ink: #0E0C0B;
+  --cta-disabled: #4A3F2A; /* 비활성 버튼 면 */
+  --cta-disabled-ink: #9C907A;
+
+  --citizen: #D8D0C1;      /* 시민팀 배지(무채색 뼈색) */
+  --citizen-ink: #0E0C0B;
+
+  /* 일러스트 3색 (SVG 안에서는 같은 값의 hex를 직접 씀) */
+  --illu-ink: #0E0C0B;
+  --illu-bone: #EDE6D8;
+  --illu-blood: #C8102E;
+
+  /* ---------- 서체 ---------- */
+  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --fs-caption: 13px;
+  --fs-small: 14px;
+  --fs-body: 16px;
+  --fs-script: 20px;       /* 대본(종이 박스). 화면에서 가장 큰 본문 */
+  --fs-title: 22px;
+  --fs-display: 30px;      /* 결과·단계 제목 */
+  --fw-regular: 400;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  --ls-title: 0.08em;      /* 제목 자간(분위기) */
+  --lh-body: 1.55;
+  --lh-script: 1.6;
+
+  /* ---------- 간격 ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* ---------- 크기 ---------- */
+  --tap: 44px;             /* 최소 터치 영역 */
+  --cta-h: 56px;           /* 진행 버튼 높이 */
+  --page-max: 480px;
+  --icon-sm: 48px;         /* 일러스트 아이콘 최소 크기 */
+
+  /* ---------- 라운드 ---------- */
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  /* ---------- 그림자 ---------- */
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-paper: 0 2px 0 rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.55);
+  --shadow-cta: 0 4px 16px rgba(233, 181, 38, 0.18);
+
+  /* ---------- 움직임 ---------- */
+  --fade: 0.18s ease;      /* 0.2초 이하만 */
+}
+
+/* =========================================================
+   야간: 화면 전체 밝기를 크게 낮춤. 일러스트·패턴은 쓰지 않음.
+   본문 대비 4.5:1은 유지.
+   ========================================================= */
+[data-phase="night"] {
+  --ink: #050404;
+  --surface: #0D0B0A;
+  --surface-2: #161211;
+  --line: #262019;
+
+  --bone: #9A9286;
+  --bone-muted: #887F74;
+
+  --blood: #8C0B20;
+  --blood-on: #D4CABB;
+
+  --paper: #221C15;        /* 어두운 종이 */
+  --paper-ink: #C2B497;
+  --paper-edge: #3A3024;
+
+  --cta: #9A7822;          /* 낮춘 머스타드. 여전히 종이와 구분됨 */
+  --cta-pressed: #7E6219;
+  --cta-ink: #050404;
+  --cta-disabled: #241E14;
+  --cta-disabled-ink: #6C6253;
+
+  --citizen: #8E877C;
+  --citizen-ink: #050404;
+
+  --shadow-card: none;
+  --shadow-paper: none;
+  --shadow-cta: none;
+}
+</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--ink); color-scheme: dark; }
+  body {
+    background: var(--ink); color: var(--bone); min-height: 100vh;
+    font-family: var(--font); font-size: var(--fs-body); line-height: var(--lh-body); word-break: keep-all;
+    -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+    transition: background var(--fade);
+  }
+  input { -webkit-user-select: text; user-select: text; }
+  .page { max-width: var(--page-max); margin: 0 auto; padding: var(--sp-3) var(--sp-4) calc(120px + env(safe-area-inset-bottom)); }
+  .hidden { display: none !important; }
+
+  /* ---------- 상단 바 ---------- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: var(--tap); margin-bottom: var(--sp-3); }
+  .topbar .phase { font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--bone-muted); letter-spacing: var(--ls-title); }
+  .link-btn { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--sp-2); background: none; border: 0; color: var(--bone-muted); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+  h1.title { font-size: var(--fs-display); font-weight: var(--fw-heavy); letter-spacing: var(--ls-title); line-height: 1.25; }
+  h2.sub { font-size: var(--fs-title); font-weight: var(--fw-heavy); letter-spacing: var(--ls-title); margin: var(--sp-2) 0 var(--sp-3); }
+  .muted { color: var(--bone-muted); font-size: var(--fs-small); }
+  .gap { height: var(--sp-4); }
+
+  /* ---------- 팀 배지 ---------- */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: var(--fs-caption); font-weight: var(--fw-bold); line-height: 1;
+    padding: 6px 10px; border-radius: var(--r-pill); letter-spacing: 0.02em; white-space: nowrap;
+  }
+  .badge.mafia { background: var(--blood); color: var(--blood-on); }
+  .badge.citizen { background: var(--citizen); color: var(--citizen-ink); }
+  .badge.plain { background: var(--surface-2); color: var(--bone-muted); }
+
+  /* ---------- 버튼 ---------- */
+  .btn {
+    display: flex; align-items: center; justify-content: center; width: 100%;
+    min-height: var(--tap); padding: 0 var(--sp-4); border-radius: var(--r-md);
+    font: inherit; font-weight: var(--fw-bold); cursor: pointer; border: 0;
+    transition: background var(--fade);
+  }
+  .btn-cta {
+    min-height: var(--cta-h); font-size: 18px; letter-spacing: 0.02em;
+    background: var(--cta); color: var(--cta-ink); box-shadow: var(--shadow-cta);
+  }
+  .btn-cta:active { background: var(--cta-pressed); }
+  .btn-cta:disabled { background: var(--cta-disabled); color: var(--cta-disabled-ink); box-shadow: none; cursor: not-allowed; }
+  .btn-secondary { background: transparent; color: var(--bone); border: 1.5px solid var(--line); }
+  .btn-secondary:active { background: var(--surface-2); }
+  .btn-secondary:disabled { color: var(--line); cursor: not-allowed; }
+  .btn-secondary.on { background: var(--surface-2); border-color: var(--bone-muted); }
+  .btn .ico { width: 20px; height: 20px; flex: none; margin-right: var(--sp-2); fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-row { display: flex; gap: var(--sp-2); margin-top: var(--sp-3); }
+  .btn-row .btn { width: auto; flex: 1; }
+  .btn-stack { display: grid; gap: var(--sp-3); }
+
+  .dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
+    background: var(--ink); border-top: 1px solid var(--line);
+  }
+  .dock-in { max-width: calc(var(--page-max) - 2 * var(--sp-4)); margin: 0 auto; }
+
+  /* ---------- 종이 박스(대본) ---------- */
+  .paper {
+    position: relative; background: var(--paper); color: var(--paper-ink);
+    border-radius: var(--r-sm); padding: var(--sp-5);
+    box-shadow: var(--shadow-paper);
+    font-size: var(--fs-script); line-height: var(--lh-script); font-weight: 500;
+    margin-bottom: var(--sp-4);
+  }
+  .paper::before {
+    content: ""; position: absolute; inset: 6px; border: 1px solid var(--paper-edge);
+    border-radius: 3px; pointer-events: none;
+  }
+  .paper .label {
+    display: block; font-size: var(--fs-caption); font-weight: var(--fw-bold);
+    letter-spacing: var(--ls-title); margin-bottom: var(--sp-2); opacity: 0.7;
+  }
+  .paper strong { font-weight: var(--fw-heavy); }
+  .paper .next { display: block; margin-top: var(--sp-3); }
+  .paper .seal { position: absolute; top: -10px; right: 14px; width: 36px; height: 36px; }
+  [data-phase="night"] .paper .seal { display: none; }
+
+  /* ---------- 안내 ---------- */
+  .notice { margin-top: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-md); font-size: var(--fs-small); border: 1px solid var(--line); background: var(--surface); }
+  .notice.block { border-color: var(--blood); }
+  .notice.block::before { content: "진행 불가 · "; font-weight: var(--fw-bold); }
+  .notice.warn::before { content: "경고 · "; font-weight: var(--fw-bold); }
+  .note { margin-bottom: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-md); font-size: var(--fs-small); background: var(--surface); border: 1px solid var(--line); color: var(--bone-muted); }
+  .note b { color: var(--bone); }
+  .pretend { display: inline-block; margin-bottom: var(--sp-3); padding: 6px 12px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--bone); font-size: var(--fs-small); font-weight: var(--fw-bold); }
+
+  /* ---------- 수량 스테퍼 / 역할 구성 ---------- */
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; flex: none; }
+  .stepper button {
+    width: var(--tap); height: var(--tap); background: var(--surface-2); color: var(--bone);
+    border: 0; font: inherit; font-size: 22px; line-height: 1; cursor: pointer;
+  }
+  .stepper button:active { background: var(--line); }
+  .stepper button:disabled { color: var(--line); cursor: not-allowed; }
+  .stepper output { min-width: 40px; text-align: center; font-size: 18px; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+  .stepper.big output { min-width: 72px; font-size: var(--fs-display); }
+  .stepper.big button { width: 64px; height: 64px; font-size: 28px; }
+  .center { display: flex; justify-content: center; margin: var(--sp-5) 0; }
+  .config-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+  .config-row svg.illu { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+  .config-row .name { flex: 1; font-weight: var(--fw-bold); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+  .config-row .auto { font-weight: var(--fw-bold); color: var(--bone-muted); padding-right: var(--sp-3); }
+  .config-sum { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--sp-2); }
+  .config-sum b { font-size: var(--fs-title); font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+  .chip { min-height: var(--tap); padding: 0 var(--sp-3); border-radius: var(--r-pill); border: 1.5px dashed var(--line); background: transparent; color: var(--bone); font: inherit; font-size: var(--fs-small); font-weight: var(--fw-bold); cursor: pointer; }
+
+  /* ---------- 타이머 ---------- */
+  .timer { text-align: center; padding: var(--sp-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: var(--sp-4); }
+  .timer .time { font-size: 56px; font-weight: var(--fw-heavy); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; line-height: 1.1; }
+  .timer .bar { height: 6px; border-radius: var(--r-pill); background: var(--surface-2); margin-top: var(--sp-3); overflow: hidden; }
+  .timer .bar i { display: block; height: 100%; background: var(--bone); }
+  .timer.done { border: 2px solid var(--cta); }
+  .timer.done .time { color: var(--cta); }
+  .timer .cap { font-size: var(--fs-small); color: var(--bone-muted); margin-top: var(--sp-2); }
+  .timer.small { padding: var(--sp-3); }
+  .timer.small .time { font-size: 40px; }
+  .flash { position: fixed; inset: 0; z-index: 60; pointer-events: none; border: 6px solid var(--cta); opacity: 0; transition: opacity var(--fade); }
+  .flash.on { opacity: 1; }
+
+  /* ---------- 원형 좌석 ---------- */
+  .ring { position: relative; width: 100%; max-width: 343px; margin: 0 auto var(--sp-4); } /* max-width·aspect-ratio는 인원별로 seatLayout이 넣음(결정 37) */
+  .ring-table { position: absolute; border: 1.5px solid var(--line); background: var(--surface); opacity: .5; pointer-events: none; }
+  .seat {
+    position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
+    background: var(--surface); border: 1.5px solid var(--line); color: var(--bone);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font: inherit; font-size: 11.5px; font-weight: var(--fw-bold); letter-spacing: -0.04em; line-height: 1.15;
+    cursor: pointer; padding: 12px 2px 0; overflow: hidden; white-space: nowrap;
+    -webkit-touch-callout: none; touch-action: manipulation;
+  }
+  .seat .no { font-size: 9px; font-weight: var(--fw-regular); color: var(--bone-muted); letter-spacing: 0; }
+  .seat .num { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-size: 11px; line-height: 1; font-weight: var(--fw-regular); color: var(--bone-muted); letter-spacing: 0; z-index: 1; }
+  .seat .role { font-size: 10px; font-weight: var(--fw-regular); color: var(--bone-muted); }
+  .seat .role.mafia { border-bottom: 2px solid var(--blood); }
+  .seat.dead { background: color-mix(in srgb, var(--blood) 28%, var(--ink)); border-color: color-mix(in srgb, var(--blood) 45%, var(--ink)); color: var(--bone-muted); }
+  .seat.dead .nm { text-decoration: line-through; }
+  .seat .bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .3; }
+  .seat .bg ~ span:not(.num) { position: relative; z-index: 1; text-shadow: 0 0 3px var(--ink), 0 0 2px var(--ink); }
+  .seat.out { background: var(--surface-2); color: var(--bone-muted); border-style: dashed; }
+  .seat.out .no { color: var(--bone-muted); }
+  .seat.selected { border: 3px solid var(--cta); box-shadow: 0 0 0 3px rgba(233, 181, 38, 0.25); }
+  [data-phase="night"] .seat.selected { box-shadow: none; }
+  .seat.off { opacity: .35; }
+  .seat:disabled { cursor: default; }
+  .ring-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--bone-muted); font-size: var(--fs-small); pointer-events: none; }
+  .ring-center b { color: var(--bone); font-size: var(--fs-body); }
+  .reveal-on { outline: 3px solid var(--blood); outline-offset: 4px; border-radius: var(--r-md); }
+  .reveal-banner {
+    position: sticky; top: var(--sp-2); z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+    background: var(--blood); color: var(--blood-on); border-radius: var(--r-md);
+    padding: var(--sp-2) var(--sp-3); font-weight: var(--fw-bold); font-size: var(--fs-small); margin-bottom: var(--sp-3);
+  }
+  .reveal-banner button { min-height: var(--tap); padding: 0 var(--sp-4); border-radius: var(--r-pill); border: 0; background: var(--blood-on); color: var(--ink); font: inherit; font-weight: var(--fw-bold); cursor: pointer; }
+  .toggle-row { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .toggle-row .btn { width: auto; flex: 1; }
+
+  /* ---------- 이름 입력 ---------- */
+  .field { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .field label { display: block; font-size: var(--fs-small); color: var(--bone-muted); margin-bottom: var(--sp-1); }
+  .input {
+    width: 100%; min-height: var(--tap); padding: 0 var(--sp-3); border-radius: var(--r-md);
+    border: 1.5px solid var(--line); background: var(--surface); color: var(--bone);
+    font: inherit; font-size: 18px;
+  }
+  .input:focus { outline: none; border-color: var(--cta); }
+  .field .btn { width: auto; flex: none; }
+
+  /* ---------- 역할 배정 ---------- */
+  .assign-head { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+  .assign-head svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+  .assign-head .t { font-size: var(--fs-title); font-weight: var(--fw-heavy); }
+  .progress { font-size: var(--fs-small); color: var(--bone-muted); font-variant-numeric: tabular-nums; }
+
+  /* ---------- 결과 ---------- */
+  .result-list { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+  .result-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+  .result-row svg { width: 40px; height: 40px; flex: none; }
+  .result-row .nm { flex: 1; font-weight: var(--fw-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result-row .st { font-size: var(--fs-caption); color: var(--bone-muted); }
+  .result-row.gone .nm { text-decoration: line-through; color: var(--bone-muted); }
+  .timeline { list-style: none; border-left: 2px solid var(--line); padding-left: var(--sp-3); margin-bottom: var(--sp-4); }
+  .timeline li { font-size: var(--fs-small); padding: 4px 0; }
+  .timeline li .d { color: var(--bone-muted); margin-right: var(--sp-2); }
+  .winner { text-align: center; padding: var(--sp-5) 0 var(--sp-4); }
+  .winner .badge { font-size: var(--fs-small); padding: 8px 14px; }
+
+  /* ---------- 시트·오버레이 ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.7); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: var(--page-max); background: var(--surface); border-top: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--sp-4) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom)); }
+  .sheet h3 { font-size: var(--fs-title); margin-bottom: var(--sp-3); }
+  .show-result { position: fixed; inset: 0; z-index: 55; background: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); text-align: center; padding: var(--sp-4); }
+  .show-result .big { font-size: 56px; font-weight: var(--fw-heavy); letter-spacing: var(--ls-title); line-height: 1.2; }
+  .show-result .cap { color: var(--bone-muted); font-size: var(--fs-small); }
+
+  #test-out { white-space: pre-wrap; font: 13px/1.5 ui-monospace, Menlo, monospace; background: var(--surface); padding: var(--sp-3); border-radius: var(--r-md); margin-top: var(--sp-4); -webkit-user-select: text; user-select: text; }
+</style>
+</head>
+<body>
+<!-- 역할 일러스트 11종: design/illustrations/<역할 id>.svg → <symbol id="s-<역할 id>"> (design/components.html 스프라이트) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="s-mafia" viewBox="0 0 120 120"><clipPath id="sc-mafia"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-mafia)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M48 65l12 30 12-30q-12 7-24 0Z" fill="#EDE6D8"/><path d="M56.5 68h7l-1.5 4 4 24-6.5 8-6.5-8 4-24Z" fill="#C8102E"/><path d="M45 33C45 15 51 11 60 11s15 4 15 22Z M32 34q28-7 56 0q-28 6-56 0Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M45 33C45 15 51 11 60 11s15 4 15 22Z"/><path d="M32 34q28-7 56 0q-28 6-56 0Z"/></g></g></symbol><symbol id="s-spy" viewBox="0 0 120 120"><clipPath id="sc-spy"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-spy)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M48 66l-10-20 14 9 2 13Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M72 66l10-20-14 9-2 13Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M50 70l8 22M70 70l-8 22" fill="none" stroke="#EDE6D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><g fill="#C8102E" stroke="#EDE6D8" stroke-width="1.8" stroke-linejoin="round"><path d="M42 36h15l-1 8q-7 4-13 0Z"/><path d="M63 36h15l-1 8q-7 4-13 0Z"/></g><path d="M57 38h6" fill="none" stroke="#EDE6D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></symbol><symbol id="s-madam" viewBox="0 0 120 120"><clipPath id="sc-madam"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-madam)"><path d="M4 124C6 86 24 70 46 67q14 21 28 0c24 3 40 19 42 57Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 70 46 67q14 21 28 0c24 3 40 19 42 57Z"/></g><circle cx="46.0" cy="67.0" r="2.3" fill="#EDE6D8"/><circle cx="49.5" cy="71.6" r="2.3" fill="#EDE6D8"/><circle cx="53.0" cy="74.9" r="2.3" fill="#EDE6D8"/><circle cx="56.5" cy="76.8" r="2.3" fill="#EDE6D8"/><circle cx="60.0" cy="77.5" r="2.3" fill="#EDE6D8"/><circle cx="63.5" cy="76.8" r="2.3" fill="#EDE6D8"/><circle cx="67.0" cy="74.9" r="2.3" fill="#EDE6D8"/><circle cx="70.5" cy="71.6" r="2.3" fill="#EDE6D8"/><circle cx="74.0" cy="67.0" r="2.3" fill="#EDE6D8"/><path d="M47 52q6.5-6.5 13-1.5 6.5-5 13 1.5-5.5 8.5-13 8.5t-13-8.5Z" fill="#C8102E"/><path d="M49 52.5h22" fill="none" stroke="#0E0C0B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 30c0-13 7-18 16-18s16 5 16 18Z M16 36q44-16 88 0q-44 10-88 0Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M44 30c0-13 7-18 16-18s16 5 16 18Z"/><path d="M16 36q44-16 88 0q-44 10-88 0Z"/></g></g></symbol><symbol id="s-police" viewBox="0 0 120 120"><clipPath id="sc-police"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-police)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M73 90q4 1 7-1 3 2 7 1 0 4 2 7-3 3-2 6-3 4-7 7-4-3-7-7 1-3-2-6 2-3 2-7Z" fill="#EDE6D8"/><path d="M34 23c6-2 12-8 26-10 14 2 20 8 26 10 1 1 1 3 0 4l-9 9H43l-9-9c-1-1-1-3 0-4Z M43 34h34v5q-4 6-17 6t-17-6Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M34 23c6-2 12-8 26-10 14 2 20 8 26 10 1 1 1 3 0 4l-9 9H43l-9-9c-1-1-1-3 0-4Z"/><path d="M43 34h34v5q-4 6-17 6t-17-6Z"/></g><path d="M56.5 17.5q3.5 1.5 7 0l1 2.5-1.5 3 1 4-4 2.5-4-2.5 1-4-1.5-3Z" fill="#EDE6D8"/></g></symbol><symbol id="s-doctor" viewBox="0 0 120 120"><clipPath id="sc-doctor"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-doctor)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M49 67c-6 8-9 19-10 30" fill="none" stroke="#EDE6D8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="39" cy="102" r="6" fill="#EDE6D8"/><circle cx="39" cy="102" r="2.4" fill="#0E0C0B"/><path d="M71 67c5 7 9 14 9 22" fill="none" stroke="#EDE6D8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M73 106v-10a7 7 0 0 1 14 0v10" fill="none" stroke="#EDE6D8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="73" cy="107" r="2.4" fill="#EDE6D8"/><circle cx="87" cy="107" r="2.4" fill="#EDE6D8"/><path d="M42 38q18-6 36 0" fill="none" stroke="#EDE6D8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 38q18 8 36 0" fill="none" stroke="#EDE6D8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 41.5v-5" fill="none" stroke="#EDE6D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="26" r="11" fill="#EDE6D8"/><circle cx="60" cy="26" r="7" fill="none" stroke="#0E0C0B" stroke-width="1.6"/><circle cx="60" cy="26" r="2.4" fill="#0E0C0B"/></g></symbol><symbol id="s-soldier" viewBox="0 0 120 120"><clipPath id="sc-soldier"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-soldier)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M41 46q19 26 38 0" fill="none" stroke="#EDE6D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 67q8 16 16 0" fill="none" stroke="#EDE6D8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 81h8v11l-4 2-4-2Z" fill="#EDE6D8"/><path d="M37 42c0-19 10-27 23-27s23 8 23 27Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 42h56q0 6-6 6H38q-6 0-6-6Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 30q16-6 32 0" fill="none" stroke="#EDE6D8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g></symbol><symbol id="s-politician" viewBox="0 0 120 120"><clipPath id="sc-politician"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-politician)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M49 94l-5-15M71 94l5-15" fill="none" stroke="#EDE6D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="77" r="4" fill="#EDE6D8"/><circle cx="77" cy="77" r="4" fill="#EDE6D8"/><path d="M28 92h64l-6 32H34Z" fill="#EDE6D8"/><circle cx="60" cy="106" r="7" fill="#0E0C0B"/><circle cx="60" cy="106" r="3" fill="#EDE6D8"/></g></symbol><symbol id="s-medium" viewBox="0 0 120 120"><clipPath id="sc-medium"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-medium)"><path d="M60 9C47 12 38 24 37 38c-1 12-5 22-15 32C12 80 6 100 4 124h112c-2-24-8-44-18-54-10-10-14-20-15-32-1-14-10-26-23-29Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M60 9C47 12 38 24 37 38c-1 12-5 22-15 32C12 80 6 100 4 124h112c-2-24-8-44-18-54-10-10-14-20-15-32-1-14-10-26-23-29Z"/></g><ellipse cx="60" cy="45" rx="11" ry="15" fill="#EDE6D8"/><circle cx="60" cy="97" r="13" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.5"/><path d="M52 92q3-6 9-6" fill="none" stroke="#EDE6D8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M49 110h22l-3 6H52Z" fill="#EDE6D8"/></g></symbol><symbol id="s-reporter" viewBox="0 0 120 120"><clipPath id="sc-reporter"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-reporter)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M48 66l-3 21M72 66l3 21" fill="none" stroke="#EDE6D8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 86h40v24H40Z" fill="#EDE6D8"/><path d="M46 81h11v5H46Z" fill="#EDE6D8"/><path d="M69 82h6v4h-6Z" fill="#EDE6D8"/><circle cx="60" cy="98" r="8" fill="#0E0C0B"/><circle cx="60" cy="98" r="3.4" fill="#EDE6D8"/><path d="M45 33C45 15 51 11 60 11s15 4 15 22Z M32 34q28-7 56 0q-28 6-56 0Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M45 33C45 15 51 11 60 11s15 4 15 22Z"/><path d="M32 34q28-7 56 0q-28 6-56 0Z"/></g><path d="M67 18l9 2.5-3 12-9-2.5Z" fill="#EDE6D8"/></g></symbol><symbol id="s-priest" viewBox="0 0 120 120"><clipPath id="sc-priest"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-priest)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.2" stroke-linejoin="round"/><path d="M49 70l-5 54M71 70l5 54" fill="none" stroke="#EDE6D8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 66.5h8v7h-8Z" fill="#EDE6D8"/><path d="M57.5 80h5v9h8v5h-8v20h-5V94h-8v-5h8Z" fill="#EDE6D8"/></g></symbol><symbol id="s-citizen" viewBox="0 0 120 120"><clipPath id="sc-citizen"><circle cx="60" cy="60" r="58"/></clipPath><circle cx="60" cy="60" r="58" style="fill:var(--surface-2,#26201D)"/><g clip-path="url(#sc-citizen)"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z" fill="#EDE6D8" stroke="#EDE6D8" stroke-width="5" stroke-linejoin="round"/><g fill="#0E0C0B"><path d="M4 124C6 86 24 68 48 65q12 7 24 0c24 3 42 21 44 59Z"/></g><path d="M48 65q12 7 24 0q-12-4-24 0Z" fill="#0E0C0B" stroke="#EDE6D8" stroke-width="2.8" stroke-linejoin="round"/><circle cx="60" cy="84" r="1.8" fill="#EDE6D8"/><circle cx="60" cy="96" r="1.8" fill="#EDE6D8"/></g></symbol></svg>
+<div class="page" id="app"></div>
+<div class="flash" id="flash"></div>
+<div id="layer"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   역할 데이터 — guest.html의 ROLES와 같은 내용을 유지할 것(CLAUDE.md)
+   ========================================================= */
+  // guest.html의 ROLES와 같은 내용을 유지할 것
+  // 일러스트는 역할 id로 찾음: design/illustrations/<id>.svg = 이 파일의 <symbol id="s-<id>">
+  const ROLES = [
+    { id: 'mafia', name: '마피아', team: 'mafia', timing: '매 밤', level: '기본',
+      ability: '마피아끼리 합의해 매 밤 1명을 지목해 살해해요. 의사가 지킨 사람과 처음 공격받은 군인은 살아남아요.',
+      tip: '낮에는 시민인 척 자연스럽게 의견을 내세요. 같은 편 마피아를 너무 감싸면 의심받아요. 마피아가 모두 죽으면 스파이·마담이 남아 있어도 시민팀이 이기니 끝까지 살아남으세요.' },
+    { id: 'spy', name: '스파이', team: 'mafia', timing: '매 밤', level: '중',
+      ability: '매 밤 1명의 역할을 확인해요. 대상이 마피아면 접선해 서로 알게 돼요.',
+      tip: '접선 전에는 마피아가 누군지 몰라요. 경찰 조사에는 마피아로 나오니 조심하세요. 시민인 척 역할을 주장해 시민팀을 헷갈리게 하는 것도 방법이에요.' },
+    { id: 'madam', name: '마담', team: 'mafia', timing: '낮 투표', level: '중',
+      ability: '낮 투표에서 가리킨 사람은 그날 밤 능력을 쓰지 못해요. 처형이 없거나 동률이어도 효과가 있어요.',
+      tip: '경찰·의사처럼 보이는 사람을 가리키면 효과가 커요. 경찰 조사에는 마피아로 나와요. 마피아를 가리키면 그 마피아도 그날 밤 지목하지 못하니 주의하세요.' },
+    { id: 'police', name: '경찰', team: 'citizen', timing: '매 밤', level: '기본',
+      ability: '매 밤 1명이 마피아인지 아닌지 확인해요. 스파이·마담도 마피아로 나와요.',
+      tip: '결과를 너무 빨리 밝히면 마피아의 표적이 돼요. 확실한 정보가 모였을 때 공개하세요. 역할을 밝힌 뒤에는 의사가 지켜 주기를 기대할 수 있어요.' },
+    { id: 'doctor', name: '의사', team: 'citizen', timing: '매 밤', level: '기본',
+      ability: '매 밤 1명을 지정해요. 마피아가 그 사람을 지목하면 살려요. 자기 자신·같은 사람 연속 보호도 돼요.',
+      tip: '역할을 밝힌 경찰처럼 마피아가 노릴 만한 사람을 지켜 주세요. 내가 의심받아 표적이 될 것 같으면 나를 지켜도 돼요.' },
+    { id: 'soldier', name: '군인', team: 'citizen', timing: '자동', level: '하',
+      ability: '마피아의 공격을 1회 버텨요. 두 번째 공격부터는 죽어요.',
+      tip: '밤 공격은 한 번 버티지만 투표로는 처형될 수 있어요. 낮에 의심받지 않게 주의하세요.' },
+    { id: 'politician', name: '정치인', team: 'citizen', timing: '자동', level: '하',
+      ability: '투표로 처형되지 않아요. 처형이 결정되면 정치인임이 모두에게 공개돼요.',
+      tip: '처형 걱정이 없으니 과감하게 토론을 이끌어 보세요. 밤 공격에는 죽을 수 있어요. 정치인임이 공개되면 마피아의 표적이 되기 쉬워요.' },
+    { id: 'medium', name: '영매', team: 'citizen', timing: '매 밤', level: '중',
+      ability: '매 밤 사망자 1명을 가리켜 그 사람의 역할을 확인해요.',
+      tip: '죽은 사람의 역할을 알면 누가 거짓말을 했는지 추리할 수 있어요. 마담에게 가리켜진 날 밤에는 능력을 쓸 수 없어요.' },
+    { id: 'reporter', name: '기자', team: 'citizen', timing: '게임 중 1회', level: '중',
+      ability: '1명의 역할을 조사해 다음 날 아침 모두에게 공개해요. 게임 중 한 번만 쓸 수 있어요.',
+      tip: '한 번뿐이니 가장 의심되는 사람에게 쓰세요. 조사한 밤에 기자가 죽으면 결과는 공개되지 않아요. 마담에게 가리켜져 쓰지 못한 밤은 횟수가 줄지 않아요.' },
+    { id: 'priest', name: '성직자', team: 'citizen', timing: '게임 중 1회', level: '중',
+      ability: '사망자 1명을 부활시켜요. 중도 퇴장한 사람은 부활시킬 수 없어요. 게임 중 한 번만 쓸 수 있어요.',
+      tip: '경찰처럼 중요한 역할이 죽었을 때 쓰면 판을 뒤집을 수 있어요. 마담에게 가리켜져 쓰지 못한 밤은 횟수가 줄지 않아요.' },
+    { id: 'citizen', name: '시민', team: 'citizen', timing: '-', level: '기본',
+      ability: '능력이 없어요. 토론과 투표로 마피아를 찾아요.',
+      tip: '누가 누구를 감싸고 누구에게 투표했는지 기억하세요. 시민팀의 가장 큰 힘은 표예요.' },
+  ];
+
+/* =========================================================
+   판정 로직(화면과 분리된 순수 함수). 기준: docs/rules.md + 결정 사항 1~31
+   ========================================================= */
+const STORE_KEY = 'mafia-host-v1';
+const ROLE_BY_ID = Object.fromEntries(ROLES.map(r => [r.id, r]));
+const NON_CITIZEN_IDS = ROLES.map(r => r.id).filter(id => id !== 'citizen');
+const ASSIGN_ORDER = ['mafia', 'spy', 'madam', 'police', 'doctor', 'soldier', 'politician', 'medium', 'reporter', 'priest']; // 결정 19
+const NIGHT_ORDER = ['mafia', 'doctor', 'police', 'spy', 'medium', 'reporter', 'priest']; // 밤 처리 순서 1~5
+const SPECIAL_FILL = ['soldier', 'politician', 'medium', 'reporter', 'priest'];
+// 인원별 배분표: [마피아, 마피아 보조(스파이, 결정 11), 경찰, 의사, 특수 시민, 일반 시민]
+const REC_TABLE = {
+  6: [1, 0, 1, 1, 0, 3], 7: [2, 0, 1, 1, 0, 3], 8: [2, 0, 1, 1, 1, 3], 9: [2, 1, 1, 1, 1, 3],
+  10: [2, 1, 1, 1, 2, 3], 11: [3, 0, 1, 1, 2, 4], 12: [3, 1, 1, 1, 3, 3], 13: [3, 1, 1, 1, 3, 4],
+  14: [3, 1, 1, 1, 4, 4], 15: [4, 1, 1, 1, 4, 4], 16: [4, 1, 1, 1, 4, 5],
+  17: [4, 1, 1, 1, 5, 5], 18: [4, 1, 1, 1, 5, 6], 19: [5, 1, 1, 1, 5, 6], 20: [5, 1, 1, 1, 5, 7], // 결정 37
+};
+const MIN_PLAYERS = 6, MAX_PLAYERS = 20; // 결정 37
+const CALL_SEC = 8, DISCUSS_SEC = 180, DEFENSE_SEC = 30, SHOW_SEC = 3, REVEAL_SEC = 5, LONG_PRESS_MS = 600;
+const MADAM_SKIP = -1;
+
+const L = {
+  roleName: id => ROLE_BY_ID[id] ? ROLE_BY_ID[id].name : '',
+  teamOf: id => ROLE_BY_ID[id] ? ROLE_BY_ID[id].team : 'citizen',
+  isAlive: p => !!p && p.alive && !p.out,
+
+  emptyCounts() { const c = {}; NON_CITIZEN_IDS.forEach(id => { c[id] = 0; }); return c; },
+
+  recommended(n) {
+    const r = REC_TABLE[n]; const c = L.emptyCounts();
+    if (!r) return c;
+    c.mafia = r[0]; c.spy = r[1]; c.police = r[2]; c.doctor = r[3];
+    for (let i = 0; i < r[4]; i++) c[SPECIAL_FILL[i]]++;
+    return c;
+  },
+
+  citizenCount(counts, n) { return n - NON_CITIZEN_IDS.reduce((a, id) => a + (counts[id] || 0), 0); },
+
+  /* 역할 구성 검증(「역할 구성 화면」 표, 결정 29 문구) */
+  validateRoleConfig(counts, n) {
+    const blocks = [], warns = [];
+    const citizen = L.citizenCount(counts, n);
+    const mafia = counts.mafia || 0;
+    const mafiaTeam = NON_CITIZEN_IDS.filter(id => L.teamOf(id) === 'mafia').reduce((a, id) => a + (counts[id] || 0), 0);
+    const citizenTeam = NON_CITIZEN_IDS.filter(id => L.teamOf(id) === 'citizen').reduce((a, id) => a + (counts[id] || 0), 0) + Math.max(citizen, 0);
+    if (mafia === 0) blocks.push('마피아가 0명입니다.');
+    if (mafiaTeam >= citizenTeam) blocks.push('마피아팀이 시민팀보다 많거나 같습니다.');
+    if (citizen < 0) blocks.push('일반 시민이 음수입니다.');
+    const total = mafiaTeam + citizenTeam;
+    const ratio = total ? mafiaTeam / total : 0;
+    if (ratio >= 0.35) warns.push('마피아팀 비중이 35% 이상입니다.');
+    if (ratio < 0.2) warns.push('마피아팀 비중이 20% 미만입니다.');
+    return { ok: blocks.length === 0, blocks, warns, citizen, mafiaTeam, citizenTeam };
+  },
+
+  /* 승리 판정: 시민팀 조건 먼저(결정 2: 마피아 역할만) */
+  checkWinner(players) {
+    const living = players.filter(L.isAlive);
+    if (!living.some(p => p.role === 'mafia')) return 'citizen';
+    const mafiaTeam = living.filter(p => L.teamOf(p.role) === 'mafia').length;
+    if (mafiaTeam >= living.length - mafiaTeam) return 'mafia';
+    return null;
+  },
+
+  aliveCount(players) { return players.filter(L.isAlive).length; },
+
+  /* 이번 게임에 포함된 역할만 밤에 호출 */
+  nightRoles(s) { return NIGHT_ORDER.filter(id => s.players.some(p => p.role === id)); },
+
+  /* 역할 호출 단계가 실제로 능력을 쓰는지(아니면 "하는 척").
+     같은 역할 2명 이상은 함께 호출·대상 1명, 죽거나 봉인된 사람 빼고 남은 사람이 행동, 기자·성직자 1회권은 역할 단위(결정 32) */
+  stepInfo(s, role) {
+    const members = s.players.map((p, i) => ({ p, i })).filter(x => x.p.role === role);
+    const living = members.filter(x => L.isAlive(x.p));
+    let able = living.filter(x => x.i !== s.sealed);
+    const info = { role, active: false, reason: '', sealedNames: [], contactedSpies: [] };
+    if (role === 'mafia') {
+      info.sealedNames = living.filter(x => x.i === s.sealed).map(x => x.p.name);
+      info.contactedSpies = s.contacted.filter(i => L.isAlive(s.players[i]));
+    }
+    if (role === 'spy') able = able.filter(x => !s.contacted.includes(x.i));
+    if (!living.length) info.reason = '사망';
+    else if ((role === 'reporter' || role === 'priest') && s.used[role]) info.reason = '능력 사용 완료';
+    else if (role === 'spy' && living.every(x => s.contacted.includes(x.i))) info.reason = '접선 완료 · 마피아와 함께 호출됨';
+    else if (!able.length) info.reason = '봉인됨';
+    else info.active = true;
+    return info;
+  },
+
+  /* 대상으로 고를 수 있는 좌석 */
+  canTarget(s, role, i) {
+    const p = s.players[i];
+    if (!p) return false;
+    if (role === 'medium') return !p.alive;                // 사망자(퇴장 포함) 역할 확인
+    if (role === 'priest') return !p.alive && !p.out;      // 이전까지의 사망자, 퇴장자 제외(결정 5)
+    return L.isAlive(p);
+  },
+
+  /* 경찰: 마피아팀이면 엄지 위(결정 1) */
+  policeResult(s, i) { return L.teamOf(s.players[i].role) === 'mafia'; },
+
+  /* 밤 판정: 마담 봉인 → 의사 보호 → 군인 1회 버팀 → 사망. state를 직접 바꾸고 아침 발표 내용을 돌려줌 */
+  resolveNight(s) {
+    const t = s.night.t;
+    const act = {};
+    L.nightRoles(s).forEach(id => { act[id] = L.stepInfo(s, id).active; });
+    const r = { deaths: [], saved: null, revived: null, reporter: null, contacted: false };
+    // 대상 유효성은 판정 전 상태 기준으로 한 번에 계산(그날 밤 사망이 다른 결과에 끼지 않게)
+    const ok = {};
+    Object.keys(act).forEach(role => { ok[role] = act[role] && t[role] != null && L.canTarget(s, role, t[role]); });
+    const valid = (role) => !!ok[role];
+
+    // 스파이 접선(밤 처리 4): 대상이 마피아 역할일 때만, 마담·스파이는 접선 아님(결정 2·33)
+    if (valid('spy') && s.players[t.spy].role === 'mafia') {
+      s.players.forEach((p, i) => {
+        if (p.role === 'spy' && L.isAlive(p) && i !== s.sealed && !s.contacted.includes(i)) s.contacted.push(i);
+      });
+      r.contacted = true;
+    }
+    // 살해 판정(밤 처리 6)
+    const kill = valid('mafia') ? t.mafia : null;
+    const protect = valid('doctor') ? t.doctor : null;
+    if (kill != null) {
+      const v = s.players[kill];
+      if (kill === protect) r.saved = 'doctor';
+      else if (v.role === 'soldier' && !v.soldierUsed) { v.soldierUsed = true; r.saved = 'soldier'; }
+      else { v.alive = false; r.deaths.push(kill); }
+    }
+    // 기자: 1회권 소모, 조사한 밤에 기자가 사망하면 비공개(결정 7)
+    if (valid('reporter')) {
+      s.used.reporter = true;
+      const reporterAlive = s.players.some(p => p.role === 'reporter' && L.isAlive(p));
+      if (reporterAlive) r.reporter = { target: t.reporter, role: s.players[t.reporter].role };
+    }
+    // 성직자: 이전까지의 사망자 부활(결정 5). 역할·군인 버팀 여부 유지
+    if (valid('priest')) {
+      s.used.priest = true;
+      s.players[t.priest].alive = true;
+      r.revived = t.priest;
+    }
+    s.sealed = null; // 마담 봉인은 그날 밤만
+    return r;
+  },
+
+  /* 투표 판정: 생존자 전원(최다 득표자 포함, 퇴장자 제외)의 과반(결정 8). 정치인은 처형 안 됨(결정 9) */
+  resolveVote(s, top, yes) {
+    if (top == null || top === 'tie') return { executed: false, tie: true };
+    const alive = L.aliveCount(s.players);
+    const majority = yes * 2 > alive;
+    if (!majority) return { executed: false, target: top, yes, alive };
+    if (s.players[top].role === 'politician') return { executed: false, politician: true, target: top, yes, alive };
+    s.players[top].alive = false;
+    return { executed: true, target: top, yes, alive };
+  },
+
+  /* 중도 퇴장: 사망과 동일, 성직자 부활 대상 제외 */
+  exitPlayer(s, i) {
+    const p = s.players[i];
+    if (!p || p.out) return;
+    p.out = true; p.alive = false;
+  },
+
+  /* 역할 배정 */
+  assignQueue(counts) { return ASSIGN_ORDER.filter(id => (counts[id] || 0) > 0); },
+  randomPick(s, role, k, rnd = Math.random) {
+    s.players.forEach(p => { if (p.role === role) p.role = null; });
+    const free = s.players.map((p, i) => i).filter(i => s.players[i].role == null);
+    for (let j = free.length - 1; j > 0; j--) { const x = Math.floor(rnd() * (j + 1)); [free[j], free[x]] = [free[x], free[j]]; }
+    free.slice(0, k).forEach(i => { s.players[i].role = role; });
+  },
+  fillCitizens(s) { s.players.forEach(p => { if (p.role == null) p.role = 'citizen'; }); },
+};
+
+/* =========================================================
+   상태·저장·되돌리기
+   ========================================================= */
+const clone = o => JSON.parse(JSON.stringify(o));
+const Store = {
+  load(key = STORE_KEY) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } },
+  save(data, key = STORE_KEY) { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) { /* 저장 불가 환경: 조용히 생략 */ } },
+  clear(key = STORE_KEY) { try { localStorage.removeItem(key); } catch (e) { /* */ } },
+};
+
+function freshState() {
+  return {
+    v: 1, screen: 'start', n: 8, names: [], counts: null, extraRoles: [],
+    players: [], assign: null, nameIdx: 0, introIdx: 0,
+    day: 1, night: null, morning: null, vote: null, sealed: null, contacted: [],
+    used: { reporter: false, priest: false }, winner: null, log: [], timer: null,
+  };
+}
+
+let S = freshState();
+let PREV = null;
+
+function persist() { Store.save({ state: S, prev: PREV }); }
+/* 상태를 바꾸는 동작은 모두 commit으로: 직전 상태 1개를 되돌리기용으로 보관(결정 18) */
+function commit(fn) { const before = clone(S); fn(S); PREV = before; persist(); render(); }
+/* 되돌리기 대상이 아닌 보조 동작(타이머 다시 시작 등) */
+function quiet(fn) { fn(S); persist(); render(); }
+function undo() { if (!PREV) return; S = PREV; PREV = null; persist(); hideReveal(true); render(); }
+
+function addLog(s, text) { s.log.push({ day: s.day, text }); }
+function nm(s, i) { const p = s.players[i]; const n = (p ? p.name : s.names[i]) || ''; return n.trim() || `${i + 1}번`; }
+function startTimer(s, key, sec, label) { s.timer = { key, dur: sec * 1000, endAt: Date.now() + sec * 1000, label }; }
+
+/* ---------- 단계 전환 ---------- */
+const Flow = {
+  toCount(s) { s.screen = 'count'; if (!s.names.length) s.names = Array(s.n).fill(''); },
+  setN(s, n) {
+    n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, n));
+    s.n = n;
+    if (s.names.length < n) s.names = s.names.concat(Array(n - s.names.length).fill('')); // 결정 22: 늘리면 빈 좌석 추가
+    else s.names = s.names.slice(0, n);                                                     // 줄이면 뒤쪽 좌석 삭제
+  },
+  toConfig(s) {
+    if (!s.counts || s.countsFor !== s.n) { s.counts = L.recommended(s.n); s.countsFor = s.n; s.extraRoles = []; }
+    s.screen = 'config';
+  },
+  toNames(s) { s.screen = 'names'; s.nameIdx = Math.max(0, s.names.findIndex(x => !x.trim())); },
+  toAssign(s) {
+    s.players = s.names.map(name => ({ name: name.trim(), role: null, alive: true, out: false, soldierUsed: false }));
+    s.assign = { i: -1 }; s.day = 1; s.sealed = null; s.contacted = []; s.used = { reporter: false, priest: false };
+    s.winner = null; s.log = []; s.night = null; s.morning = null; s.vote = null; s.timer = null;
+    s.screen = 'assign';
+    addLog(s, `게임 시작 · ${s.n}명`);
+  },
+  toMafiaCheck(s) { L.fillCitizens(s); s.screen = 'mafiaCheck'; startTimer(s, 'mafiaCheck', CALL_SEC, '마피아 확인'); },
+  toDay1(s) { s.screen = 'day1'; s.timer = null; s.introIdx = Math.max(0, s.players.findIndex(L.isAlive)); },
+  toNight(s) {
+    s.day += 1; s.screen = 'night'; s.night = { i: -1, t: {} }; s.timer = null; s.morning = null; s.vote = null;
+  },
+  nightStep(s, i) {
+    s.night.i = i;
+    const roles = L.nightRoles(s);
+    s.timer = null;
+    if (i >= 0 && i < roles.length) startTimer(s, 'call-' + roles[i], CALL_SEC, L.roleName(roles[i]) + ' 호출');
+  },
+  toMorning(s) {
+    const t = s.night.t;
+    if (L.stepInfo(s, 'mafia').active && t.mafia != null) addLog(s, `밤 · 마피아 지목 → ${nm(s, t.mafia)}`);
+    if (s.players.some(p => p.role === 'doctor') && L.stepInfo(s, 'doctor').active && t.doctor != null) addLog(s, `밤 · 의사 보호 → ${nm(s, t.doctor)}`);
+    ['police', 'spy', 'medium', 'reporter', 'priest'].forEach(id => {
+      if (s.players.some(p => p.role === id) && L.stepInfo(s, id).active && t[id] != null) addLog(s, `밤 · ${L.roleName(id)} → ${nm(s, t[id])}`);
+    });
+    const r = L.resolveNight(s);
+    if (r.contacted) addLog(s, '밤 · 스파이 접선');
+    if (r.deaths.length) r.deaths.forEach(i => addLog(s, `아침 · ${nm(s, i)} 사망`));
+    else addLog(s, r.saved === 'soldier' ? '아침 · 사망자 없음(군인이 버팀)' : r.saved === 'doctor' ? '아침 · 사망자 없음(의사 보호)' : '아침 · 사망자 없음');
+    if (r.revived != null) addLog(s, `아침 · ${nm(s, r.revived)} 부활`);
+    if (r.reporter) addLog(s, `아침 · 기자 공개: ${nm(s, r.reporter.target)} = ${L.roleName(r.reporter.role)}`);
+    s.morning = r; s.screen = 'morning'; s.timer = null;
+    s.winner = L.checkWinner(s.players);
+  },
+  toDiscussion(s) { s.screen = 'discussion'; startTimer(s, 'discuss', DISCUSS_SEC, '토론'); },
+  toVote(s) { s.screen = 'vote'; s.vote = { stage: 'pick', top: null, madam: null, yes: 0, result: null }; s.timer = null; },
+  hasLivingMadam(s) { return s.players.some(p => p.role === 'madam' && L.isAlive(p)); },
+  voteNext(s) {
+    const v = s.vote;
+    if (v.stage === 'pick') {
+      if (v.top == null) return;
+      if (Flow.hasLivingMadam(s)) { v.stage = 'madam'; return; }
+      v.stage = v.top === 'tie' ? 'done' : 'defense';
+    } else if (v.stage === 'madam') {
+      v.stage = v.top === 'tie' ? 'done' : 'defense';
+    } else if (v.stage === 'defense') {
+      v.stage = 'count'; s.timer = null; return;
+    } else if (v.stage === 'count') {
+      v.stage = 'done';
+    }
+    if (v.stage === 'defense') startTimer(s, 'defense', DEFENSE_SEC, '최후 변론');
+    if (v.stage === 'done') Flow.finishVote(s);
+  },
+  finishVote(s) {
+    const v = s.vote;
+    if (v.madam != null && v.madam !== MADAM_SKIP) { s.sealed = v.madam; addLog(s, `투표 · 마담이 가리킴 → ${nm(s, v.madam)}`); } // 처형이 없어도, 마담 자신이 이번 투표로 처형돼도 그날 밤 봉인 적용(결정 34)
+    const r = L.resolveVote(s, v.top, v.yes);
+    v.result = r; s.timer = null;
+    if (r.tie) addLog(s, '투표 · 최다 득표 동률 · 처형 없음');
+    else if (r.executed) addLog(s, `투표 · ${nm(s, r.target)} 처형(찬성 ${r.yes}/${r.alive})`);
+    else if (r.politician) addLog(s, `투표 · ${nm(s, r.target)} 정치인 · 처형되지 않음(찬성 ${r.yes}/${r.alive})`);
+    else addLog(s, `투표 · ${nm(s, r.target)} 처형되지 않음(찬성 ${r.yes}/${r.alive})`);
+    s.winner = L.checkWinner(s.players);
+  },
+  toResult(s) {
+    s.screen = 'result'; s.timer = null;
+    if (!s.log.some(e => e.end)) s.log.push({ day: s.day, text: `종료 · ${s.winner === 'mafia' ? '마피아팀' : '시민팀'} 승리`, end: true });
+  },
+  exit(s, i) {
+    L.exitPlayer(s, i);
+    addLog(s, `퇴장 · ${nm(s, i)}`);
+    if (s.contacted.includes(i)) s.contacted = s.contacted.filter(x => x !== i);
+    s.winner = L.checkWinner(s.players);
+    if (s.winner) Flow.toResult(s); // 결정 12·36: 밤 진행 중이어도 즉시 결과 화면
+  },
+  newGameSameMembers(s) {
+    const names = s.players.map(p => p.name);
+    const n = s.n, counts = s.counts, countsFor = s.countsFor;
+    Object.assign(s, freshState());
+    s.names = names; s.n = n; s.counts = counts; s.countsFor = countsFor;
+    s.screen = 'count';
+  },
+};
+
+/* =========================================================
+   화면
+   ========================================================= */
+const $app = document.getElementById('app');
+const $layer = document.getElementById('layer');
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const short = t => { const a = Array.from(t); return a.length > 5 ? a.slice(0, 5).join('') + '…' : t; }; // 결정 16
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b; };
+const illu = (id, cls = 'illu') => `<svg class="${cls}" viewBox="0 0 120 120" aria-hidden="true"><use href="#s-${id}"/></svg>`;
+const badge = id => L.teamOf(id) === 'mafia' ? '<span class="badge mafia">마피아팀</span>' : '<span class="badge citizen">시민팀</span>';
+const UNDO_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+const SEAL = '<svg class="seal" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l4 3 5-1 2 4 5 2-1 5 3 4-3 4 1 5-5 2-2 4-5-1-4 3-4-3-5 1-2-4-5-2 1-5-3-4 3-4-1-5 5-2 2-4 5 1Z" fill="#C8102E"/><circle cx="20" cy="20" r="10" fill="none" stroke="#0E0C0B" stroke-opacity=".35" stroke-width="1.5"/><path d="M15 25V15l5 6 5-6v10" fill="none" stroke="#0E0C0B" stroke-opacity=".35" stroke-width="2" stroke-linejoin="round"/></svg>';
+const isNight = () => S.screen === 'night' || S.screen === 'mafiaCheck'; // 역할 배정은 주간 테마, 야간은 마피아 확인부터(결정 35)
+const inGame = () => ['mafiaCheck', 'day1', 'night', 'morning', 'discussion', 'vote'].includes(S.screen);
+
+/* ---------- 역할 보기(5초 자동 가림, 결정 15·28) ---------- */
+let revealUntil = 0, revealTick = null;
+function revealing() { return Date.now() < revealUntil; }
+function showReveal() { revealUntil = Date.now() + REVEAL_SEC * 1000; clearInterval(revealTick); revealTick = setInterval(tickReveal, 200); render(); }
+function hideReveal(silent) { revealUntil = 0; clearInterval(revealTick); revealTick = null; if (!silent) render(); }
+function tickReveal() {
+  if (!revealing()) { hideReveal(); return; }
+  const el = document.querySelector('.reveal-banner span');
+  if (el) el.textContent = `역할 보기 중 · ${Math.ceil((revealUntil - Date.now()) / 1000)}초 후 가림`;
+}
+
+function paper(label, html, seal = true) {
+  return `<div class="paper"><span class="label">${esc(label)}</span>${html}${seal && !isNight() ? SEAL : ''}</div>`;
+}
+
+function toggleRow({ reveal = true } = {}) {
+  const canReveal = reveal && S.players.length && S.players.every(p => p.role);
+  return `<div class="toggle-row">
+    ${canReveal ? `<button class="btn btn-secondary ${revealing() ? 'on' : ''}" type="button" data-act="reveal">${revealing() ? '가리기' : '역할 보기'}</button>` : ''}
+    <button class="btn btn-secondary" type="button" data-act="undo" ${PREV ? '' : 'disabled'}>${UNDO_ICON}되돌리기</button>
+  </div>`;
+}
+
+/* 원형 좌석. opts: pick(i)→선택 가능, selected:Set, names(설정 단계) */
+/* 좌석 테이블 크기(결정 37, design/README.md 좌석 테이블): 15명까지 정사각형, 16명부터 폭 고정·세로 확장 */
+function seatLayout(n) {
+  const clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v));
+  const w = clamp(130, Math.round(18 * n), 280), r = w / 4;
+  const h = clamp(w, Math.ceil((64 * n - (2 * w - (8 - 2 * Math.PI) * r)) / 2), 381);
+  return { w, h, r, W: w + 63, H: h + 63 };
+}
+/* i번째 좌석 중심(경로 중심 기준 px). 둘레 길이 등간격, 1번은 위 가운데에서 시계 방향 */
+function seatXY(i, n) {
+  const { w, h, r } = seatLayout(n);
+  const sx = w - 2 * r, sy = h - 2 * r, q = Math.PI * r / 2;
+  const P = 2 * sx + 2 * sy + 2 * Math.PI * r;
+  let d = P * i / n;
+  const cx = w / 2 - r, cy = h / 2 - r;
+  const arc = (ox, oy, start, t) => { const a = (start + 90 * t / q) * Math.PI / 180; return { x: ox + r * Math.cos(a), y: oy + r * Math.sin(a) }; };
+  const segs = [
+    [sx / 2, t => ({ x: t, y: -h / 2 })],
+    [q, t => arc(cx, -cy, -90, t)],
+    [sy, t => ({ x: w / 2, y: -cy + t })],
+    [q, t => arc(cx, cy, 0, t)],
+    [sx, t => ({ x: cx - t, y: h / 2 })],
+    [q, t => arc(-cx, cy, 90, t)],
+    [sy, t => ({ x: -w / 2, y: cy - t })],
+    [q, t => arc(-cx, -cy, 180, t)],
+    [sx / 2, t => ({ x: -cx + t, y: -h / 2 })],
+  ];
+  for (const [len, f] of segs) { if (d <= len + 1e-9) return f(d); d -= len; }
+  return { x: 0, y: -h / 2 };
+}
+/* 좌석 위치(테이블 영역 기준 %) */
+function seatPos(i, n) {
+  const { W, H } = seatLayout(n); const { x, y } = seatXY(i, n);
+  return { left: ((W / 2 + x) / W * 100).toFixed(2), top: ((H / 2 + y) / H * 100).toFixed(2) };
+}
+
+function ring(opts = {}) {
+  const n = S.players.length || S.names.length;
+  const showRoles = revealing() && S.players.length && S.players.every(p => p.role);
+  const night = isNight();
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const p = S.players[i];
+    const name = p ? (p.name || '') : (S.names[i] || '');
+    const { left, top } = seatPos(i, n);
+    const cls = ['seat'];
+    if (p && p.out) cls.push('out'); else if (p && !p.alive) cls.push('dead');
+    if (opts.selected && opts.selected.has(i)) cls.push('selected');
+    const pickable = opts.pick ? opts.pick(i) : true;
+    if (opts.pick && !pickable) cls.push('off');
+    let inner = `<span class="num">${i + 1}</span>`;
+    if (showRoles && !night) inner += `<svg class="bg" viewBox="0 0 120 120" aria-hidden="true"><use href="#s-${p.role}"/></svg>`;
+    inner += `<span class="nm">${esc(short(name || '　'))}</span>`;
+    if (showRoles) inner += `<span class="role ${L.teamOf(p.role) === 'mafia' ? 'mafia' : ''}">${esc(L.roleName(p.role))}</span>`;
+    if (p && p.out) inner += '<span class="no">퇴장</span>';
+    html += `<button class="${cls.join(' ')}" style="left:${left}%;top:${top}%" type="button" data-seat="${i}" aria-label="${i + 1}번 ${esc(name)}">${inner}</button>`;
+  }
+  const total = n;
+  const alive = S.players.length ? L.aliveCount(S.players) : n;
+  html += `<div class="ring-center"><b>생존 ${alive}</b>/ 전체 ${total}</div>`;
+  const g = seatLayout(n);
+  const table = `<div class="ring-table" style="inset:${(66.5 / g.H * 100).toFixed(2)}% ${(66.5 / g.W * 100).toFixed(2)}%;border-radius:${Math.max(8, g.r - 35)}px"></div>`;
+  const r = `<div class="ring" style="max-width:${g.W}px;aspect-ratio:${g.W}/${g.H}">${table}${html}</div>`;
+  return showRoles ? `<div class="reveal-on">${r}</div>` : r;
+}
+
+function timerBox(small) {
+  const t = S.timer;
+  if (!t) return '';
+  return `<div class="timer ${small ? 'small' : ''}" data-timer><div class="time">--</div><div class="bar"><i style="width:100%"></i></div><div class="cap">${esc(t.label || '')}</div></div>`;
+}
+
+function dock(label, act, disabled) {
+  return `<div class="dock"><div class="dock-in"><button class="btn btn-cta" type="button" data-act="${act}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div></div>`;
+}
+
+function topbar(phase) {
+  return `<div class="topbar"><span class="phase">${esc(phase)}</span>${S.screen !== 'start' ? '<button class="link-btn" type="button" data-act="home">처음으로</button>' : ''}</div>`;
+}
+
+const Screens = {
+  start() {
+    return `${topbar('사회자 진행 도구')}
+      <div class="gap"></div>
+      <h1 class="title">마피아<br>사회자</h1>
+      <p class="muted" style="margin-top:var(--sp-2)">인원 설정부터 승패 판정까지 이 폰 한 대로 진행합니다. 진행 상황은 자동 저장됩니다.</p>
+      ${dock('새 게임', 'go-count')}`;
+  },
+
+  count() {
+    return `${topbar('1 · 인원')}${toggleRow({ reveal: false })}
+      <h2 class="sub">인원 입력</h2>
+      <p class="muted">사회자는 인원에서 제외합니다. ${MIN_PLAYERS}~${MAX_PLAYERS}명.</p>
+      <div class="center"><div class="stepper big">
+        <button type="button" data-act="n-dec" ${S.n <= MIN_PLAYERS ? 'disabled' : ''} aria-label="한 명 줄이기">−</button>
+        <output>${S.n}</output>
+        <button type="button" data-act="n-inc" ${S.n >= MAX_PLAYERS ? 'disabled' : ''} aria-label="한 명 늘리기">+</button>
+      </div></div>
+      ${S.names.some(x => x.trim()) ? '<p class="muted">이전 게임의 이름·좌석을 유지합니다. 줄이면 뒤쪽 좌석이 삭제됩니다.</p>' : ''}
+      ${dock('역할 구성', 'go-config')}`;
+  },
+
+  config() {
+    const c = S.counts, n = S.n;
+    const v = L.validateRoleConfig(c, n);
+    const sum = NON_CITIZEN_IDS.reduce((a, id) => a + c[id], 0) + Math.max(v.citizen, 0);
+    const shown = NON_CITIZEN_IDS.filter(id => c[id] > 0 || S.extraRoles.includes(id));
+    const hidden = NON_CITIZEN_IDS.filter(id => !shown.includes(id));
+    const rows = shown.map(id => `<div class="config-row">${illu(id)}
+        <div class="name">${esc(L.roleName(id))} ${badge(id)}</div>
+        <div class="stepper"><button type="button" data-act="c-dec" data-role="${id}" ${c[id] <= 0 ? 'disabled' : ''} aria-label="${esc(L.roleName(id))} 줄이기">−</button><output>${c[id]}</output><button type="button" data-act="c-inc" data-role="${id}" ${c[id] >= n ? 'disabled' : ''} aria-label="${esc(L.roleName(id))} 늘리기">+</button></div>
+      </div>`).join('');
+    return `${topbar('2 · 역할 구성')}${toggleRow({ reveal: false })}
+      <div class="config-sum"><span class="muted">역할 / 인원</span><b>역할 ${sum} / 인원 ${n}</b></div>
+      ${rows}
+      <div class="config-row">${illu('citizen')}<div class="name">일반 시민 ${badge('citizen')}</div><div class="auto">자동 ${v.citizen}</div></div>
+      ${v.blocks.map(b => `<div class="notice block">${esc(b)}</div>`).join('')}
+      ${v.warns.map(w => `<div class="notice warn">${esc(w)}</div>`).join('')}
+      ${hidden.length ? `<div class="chips">${hidden.map(id => `<button class="chip" type="button" data-act="c-add" data-role="${id}">+ ${esc(L.roleName(id))}</button>`).join('')}</div><p class="muted" style="margin-top:var(--sp-2)">+ 역할 추가</p>` : ''}
+      <div class="btn-row"><button class="btn btn-secondary" type="button" data-act="c-reset">권장안으로 되돌리기</button></div>
+      ${dock('이름 등록', 'go-names', !v.ok)}`;
+  },
+
+  names() {
+    const i = Math.min(S.nameIdx, S.n - 1);
+    return `${topbar('3 · 이름 등록')}${toggleRow({ reveal: false })}
+      ${paper('이름 등록', '앉은 순서대로 이름을 불러 주세요.')}
+      <label class="muted" for="name-in">${i + 1}번 좌석 이름 · 좌석을 탭하면 그 좌석으로 이동</label>
+      <div class="field" style="margin-top:var(--sp-1)">
+        <input class="input" id="name-in" type="text" maxlength="12" autocomplete="off" enterkeyhint="next" value="${esc(S.names[i] || '')}" placeholder="${i + 1}번">
+        <button class="btn btn-secondary" type="button" data-act="name-next">다음 좌석</button>
+      </div>
+      ${ring({ selected: new Set([i]) })}
+      <p class="muted">비워 둔 좌석은 번호로 부릅니다. 좌석을 길게 누르면 이름을 고칠 수 있습니다.</p>
+      ${dock('역할 배정', 'go-assign')}`;
+  },
+
+  assign() {
+    const q = L.assignQueue(S.counts);
+    const kinds = new Set(S.counts ? q.concat(L.citizenCount(S.counts, S.n) > 0 ? ['citizen'] : []) : []).size;
+    if (S.assign.i < 0) {
+      return `${topbar('4 · 역할 배정 · 첫날 밤')}${toggleRow({ reveal: false })}
+        ${paper('첫날 밤 시작', `밤이 되었습니다. 모두 고개를 숙여 주세요. 이번 게임은 역할 <strong>${kinds}종</strong>, 총 <strong>${S.n}명</strong>입니다.`)}
+        <div class="note"><b>한 바퀴 돌며 짚기</b> · 역할마다 원을 한 바퀴 돌면서, 뽑힌 분의 머리만 짚어 주세요. 발소리로 위치가 드러나지 않습니다.</div>
+        ${dock('역할 배정 시작', 'assign-next')}`;
+    }
+    const role = q[S.assign.i];
+    const k = S.counts[role];
+    const picked = S.players.map((p, i) => i).filter(i => S.players[i].role === role);
+    const done = picked.length === k;
+    const last = S.assign.i === q.length - 1;
+    return `${topbar(`4 · 역할 배정 · ${S.assign.i + 1}/${q.length}`)}${toggleRow({ reveal: false })}
+      <div class="assign-head">${illu(role, '')}<div><div class="t">${esc(L.roleName(role))} ${badge(role)}</div><div class="progress">${picked.length} / ${k}명 선택</div></div></div>
+      ${paper('역할 배정', `<strong>${esc(L.roleName(role))}</strong> ${k}명을 뽑겠습니다.${done ? `<span class="next">(머리를 짚으며) 지금 머리를 짚는 분은 <strong>${esc(L.roleName(role))}</strong>입니다.</span>` : ''}`)}
+      <div class="btn-row" style="margin:0 0 var(--sp-3)">
+        <button class="btn btn-secondary" type="button" data-act="assign-random">${picked.length ? '다시 뽑기' : '랜덤 뽑기'}</button>
+      </div>
+      <p class="muted" style="margin-bottom:var(--sp-2)">직접 선택: 좌석을 탭하세요. 이미 다른 역할을 받은 좌석은 흐리게 보입니다.</p>
+      ${ring({ selected: new Set(picked), pick: i => S.players[i].role == null || S.players[i].role === role })}
+      ${last ? `<p class="muted">남은 좌석은 일반 시민으로 자동 배정됩니다(짚지 않음).</p>` : ''}
+      ${dock(last ? '마피아 확인' : '다음 역할', last ? 'go-mafiacheck' : 'assign-next', !done)}`;
+  },
+
+  mafiaCheck() {
+    return `${topbar('첫날 밤 · 마피아 확인')}${toggleRow()}
+      ${paper('마피아 확인', '마피아는 고개를 들어 서로 확인해 주세요. … 고개를 숙여 주세요.')}
+      ${timerBox()}
+      ${ring()}
+      ${dock('첫날 낮', 'go-day1')}`;
+  },
+
+  day1() {
+    const i = S.introIdx;
+    return `${topbar('첫날 낮 · 소개')}${toggleRow()}
+      ${paper('첫날 낮', `낮이 되었습니다. 모두 고개를 들어 주세요. <strong>${esc(nm(S, i))}</strong>님부터 시계 방향으로 이름과 역할을 소개해 주세요.`)}
+      <p class="muted" style="margin-bottom:var(--sp-2)">소개 차례: <b>${esc(nm(S, i))}</b> · 좌석을 탭하면 시작 사람을 바꿉니다. 투표는 없습니다.</p>
+      ${ring({ selected: new Set([i]), pick: j => L.isAlive(S.players[j]) })}
+      <div class="btn-row" style="margin:0 0 var(--sp-3)"><button class="btn btn-secondary" type="button" data-act="intro-next">다음 차례</button></div>
+      ${dock('밤 시작', 'go-night')}`;
+  },
+
+  night() {
+    const roles = L.nightRoles(S);
+    const i = S.night.i;
+    const head = topbar(`${S.day}일차 밤`);
+    if (i < 0) {
+      return `${head}${toggleRow()}${paper('밤 시작', '밤이 되었습니다. 모두 고개를 숙여 주세요.')}
+        ${ring()}${dock(roles.length ? `${L.roleName(roles[0])} 호출` : '아침', 'night-next')}`;
+    }
+    const role = roles[i];
+    const info = L.stepInfo(S, role);
+    const target = S.night.t[role];
+    const last = i === roles.length - 1;
+    const script = role === 'mafia'
+      ? '마피아는 고개를 들어 주세요. 오늘 밤 지목할 사람을 하나로 가리켜 주세요. 고개를 숙여 주세요.'
+      : `${esc(L.roleName(role))}${josa(L.roleName(role), '은', '는')} 고개를 들어 주세요. 대상을 가리켜 주세요. 고개를 숙여 주세요.`;
+    let notes = '';
+    if (!info.active) notes += `<span class="pretend">하는 척 진행 · ${esc(info.reason)}</span>`;
+    if (role === 'mafia' && info.contactedSpies.length) notes += `<div class="note">접선한 스파이(<b>${info.contactedSpies.map(x => esc(nm(S, x))).join(', ')}</b>)도 함께 눈을 뜹니다.</div>`;
+    if (role === 'mafia' && info.active && info.sealedNames.length) notes += `<div class="note">봉인된 마피아(<b>${info.sealedNames.map(esc).join(', ')}</b>)는 지목할 수 없습니다. 다른 마피아가 지목합니다.</div>`;
+    if (role === 'spy' && info.active) notes += '';
+    const hint = role === 'medium' ? '사망자 좌석을 탭하세요.' : role === 'priest' ? '부활시킬 사망자 좌석을 탭하세요(퇴장자 제외).' : '가리킨 대상 좌석을 탭하세요.';
+    let extra = '';
+    if (info.active && target != null) {
+      if (role === 'police') extra = `<button class="btn btn-secondary" type="button" data-act="show-result">결과 보기 · 엄지 ${L.policeResult(S, target) ? '위' : '아래'}</button>`;
+      if (role === 'spy' || role === 'medium' || role === 'reporter') extra = `<button class="btn btn-secondary" type="button" data-act="show-result">결과 보여주기</button>`;
+    }
+    if (role === 'mafia' && info.active) extra += `<button class="btn btn-secondary" type="button" data-act="mafia-extend">지목 갈림 · 8초 추가</button>`;
+    const pick = info.active ? (j => L.canTarget(S, role, j)) : (() => false);
+    return `${head}${toggleRow()}
+      ${paper(`${L.roleName(role)} 호출 · ${i + 1}/${roles.length}`, script)}
+      ${notes}
+      ${timerBox(true)}
+      ${info.active ? `<p class="muted" style="margin-bottom:var(--sp-2)">${hint}${target != null ? ` 기록: <b>${esc(nm(S, target))}</b>` : ''}</p>` : ''}
+      ${ring({ selected: new Set(target != null ? [target] : []), pick })}
+      ${extra ? `<div class="btn-stack" style="margin-bottom:var(--sp-3)">${extra}</div>` : ''}
+      ${dock(last ? '아침' : `${L.roleName(roles[i + 1])} 호출`, 'night-next')}`;
+  },
+
+  morning() {
+    const r = S.morning;
+    let txt = '낮이 되었습니다. ';
+    txt += r.deaths.length ? `지난밤 <strong>${esc(nm(S, r.deaths[0]))}</strong>님이 사망했습니다.` : '지난밤 아무도 죽지 않았습니다.';
+    if (r.revived != null) txt += `<span class="next"><strong>${esc(nm(S, r.revived))}</strong>님이 부활했습니다.</span>`;
+    let rep = '';
+    if (r.reporter) rep = paper('기자 공개', `기자의 조사 결과, <strong>${esc(nm(S, r.reporter.target))}</strong>님은 <strong>${esc(L.roleName(r.reporter.role))}</strong>입니다.`, false);
+    return `${topbar(`${S.day}일차 아침`)}${toggleRow()}
+      ${paper('아침 발표', txt)}${rep}
+      ${ring()}
+      ${S.winner ? dock('결과 보기', 'go-result') : dock('토론', 'go-discussion')}`;
+  },
+
+  discussion() {
+    return `${topbar(`${S.day}일차 낮 · 토론`)}${toggleRow()}
+      ${paper('토론', `자유롭게 토론해 주세요. 시간은 ${DISCUSS_SEC / 60}분입니다.`)}
+      ${timerBox()}
+      <div class="btn-row" style="margin:0 0 var(--sp-3)"><button class="btn btn-secondary" type="button" data-act="timer-restart">타이머 다시 시작</button></div>
+      ${ring()}
+      ${dock('투표', 'go-vote')}`;
+  },
+
+  vote() {
+    const v = S.vote;
+    const head = topbar(`${S.day}일차 낮 · 투표`);
+    const alive = L.aliveCount(S.players);
+    if (v.stage === 'pick') {
+      return `${head}${toggleRow()}
+        ${paper('투표', '투표를 시작합니다. 셋 하면 의심되는 사람을 가리켜 주세요. 하나, 둘, 셋.')}
+        <p class="muted" style="margin-bottom:var(--sp-2)">최다 득표자 좌석을 탭하세요.${v.top != null && v.top !== 'tie' ? ` 기록: <b>${esc(nm(S, v.top))}</b>` : ''}</p>
+        ${ring({ selected: new Set(v.top != null && v.top !== 'tie' ? [v.top] : []), pick: j => L.isAlive(S.players[j]) })}
+        <div class="btn-row" style="margin:0 0 var(--sp-3)"><button class="btn btn-secondary ${v.top === 'tie' ? 'on' : ''}" type="button" data-act="vote-tie">최다 득표 동률 · 처형 없음</button></div>
+        ${dock('다음', 'vote-next', v.top == null)}`;
+    }
+    if (v.stage === 'madam') {
+      return `${head}${toggleRow()}
+        <div class="note"><b>마담이 가리킨 사람</b>을 탭하세요. 그 사람은 오늘 밤 능력을 쓰지 못합니다. 처형이 없어도 적용됩니다.${v.madam != null && v.madam !== MADAM_SKIP ? ` 기록: <b>${esc(nm(S, v.madam))}</b>` : ''}</div>
+        ${ring({ selected: new Set(v.madam != null && v.madam !== MADAM_SKIP ? [v.madam] : []), pick: j => L.isAlive(S.players[j]) })}
+        <div class="btn-row" style="margin:0 0 var(--sp-3)"><button class="btn btn-secondary ${v.madam === MADAM_SKIP ? 'on' : ''}" type="button" data-act="madam-skip">가리키지 않음</button></div>
+        ${dock('다음', 'vote-next', v.madam == null)}`;
+    }
+    if (v.stage === 'defense') {
+      return `${head}${toggleRow()}
+        ${paper('최후 변론', `<strong>${esc(nm(S, v.top))}</strong>님, 30초 최후 변론 해 주세요.`)}
+        ${timerBox()}
+        ${ring({ selected: new Set([v.top]) })}
+        ${dock('찬반 투표', 'vote-next')}`;
+    }
+    if (v.stage === 'count') {
+      return `${head}${toggleRow()}
+        ${paper('찬반 투표', '처형에 찬성하는 분 손을 들어 주세요.')}
+        <p class="muted" style="text-align:center">찬성 수 · 생존 ${alive}명 중 과반(${Math.floor(alive / 2) + 1}명 이상)이면 처형</p>
+        <div class="center"><div class="stepper big">
+          <button type="button" data-act="yes-dec" ${v.yes <= 0 ? 'disabled' : ''} aria-label="찬성 줄이기">−</button>
+          <output>${v.yes}</output>
+          <button type="button" data-act="yes-inc" ${v.yes >= alive ? 'disabled' : ''} aria-label="찬성 늘리기">+</button>
+        </div></div>
+        ${dock('판정', 'vote-next')}`;
+    }
+    const r = v.result;
+    let txt;
+    if (r.tie) txt = '처형되지 않았습니다.';
+    else if (r.executed) txt = `<strong>${esc(nm(S, r.target))}</strong>님이 처형되었습니다.`;
+    else if (r.politician) txt = `<strong>${esc(nm(S, r.target))}</strong>님은 정치인이므로 처형되지 않았습니다.`;
+    else txt = '처형되지 않았습니다.';
+    return `${head}${toggleRow()}
+      ${paper('처형', txt)}
+      ${ring()}
+      ${S.winner ? dock('결과 보기', 'go-result') : dock('밤 시작', 'go-night')}`;
+  },
+
+  result() {
+    const w = S.winner;
+    const rows = S.players.map((p, i) => `<div class="result-row ${p.alive ? '' : 'gone'}">${illu(p.role, '')}
+        <div class="nm">${i + 1}. ${esc(nm(S, i))}</div>
+        <div style="text-align:right"><div>${esc(L.roleName(p.role))}</div><div class="st">${p.out ? '퇴장' : p.alive ? '생존' : '사망'}</div></div>
+      </div>`).join('');
+    const log = S.log.map(e => `<li><span class="d">${e.day}일차</span>${esc(e.text)}</li>`).join('');
+    return `${topbar('결과')}
+      <div class="winner"><span class="badge ${w === 'mafia' ? 'mafia' : 'citizen'}">${w === 'mafia' ? '마피아팀' : '시민팀'}</span></div>
+      ${paper('종료', `<strong>${w === 'mafia' ? '마피아팀' : '시민팀'}</strong>의 승리입니다.`)}
+      <h2 class="sub">전원 역할 공개</h2>
+      <div class="result-list">${rows}</div>
+      <h2 class="sub">게임 기록</h2>
+      <ol class="timeline">${log}</ol>
+      ${dock('같은 멤버로 새 게임', 'same-members')}`;
+  },
+};
+
+/* ---------- 렌더 ---------- */
+function render() {
+  if (location.hash === '#test') return;
+  const night = isNight();
+  if (night) document.body.setAttribute('data-phase', 'night'); else document.body.removeAttribute('data-phase');
+  if (revealing() && !(S.players.length && S.players.every(p => p.role)) ) hideReveal(true);
+  const banner = revealing() ? `<div class="reveal-banner"><span>역할 보기 중 · ${Math.ceil((revealUntil - Date.now()) / 1000)}초 후 가림</span><button type="button" data-act="reveal">가리기</button></div>` : '';
+  const fn = Screens[S.screen] || Screens.start;
+  const focused = document.activeElement && document.activeElement.id === 'name-in';
+  $app.innerHTML = banner + fn();
+  if (S.screen === 'names') {
+    const el = document.getElementById('name-in');
+    if (el && focused) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }
+  tickTimer();
+  syncWakeLock();
+}
+
+/* ---------- 타이머(결정 21: 종료 시 진동·깜빡임만) ---------- */
+let notifiedEnd = 0;
+function tickTimer() {
+  const el = document.querySelector('[data-timer]');
+  const t = S.timer;
+  if (!el || !t) return;
+  const left = Math.max(0, t.endAt - Date.now());
+  const sec = Math.ceil(left / 1000);
+  el.querySelector('.time').textContent = t.dur >= 60000 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : String(sec);
+  el.querySelector('.bar i').style.width = (100 * left / t.dur).toFixed(1) + '%';
+  el.classList.toggle('done', left === 0);
+  if (left === 0 && notifiedEnd !== t.endAt) {
+    const fresh = Date.now() - t.endAt < 1500; // 새로고침 직후 이미 끝난 타이머는 알리지 않음
+    notifiedEnd = t.endAt;
+    if (fresh) alarm();
+  }
+}
+function alarm() {
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { /* */ }
+  const f = document.getElementById('flash');
+  let k = 0;
+  const step = () => { f.classList.toggle('on', k % 2 === 0); k++; if (k < 6) setTimeout(step, 180); else f.classList.remove('on'); };
+  step();
+}
+setInterval(tickTimer, 250);
+
+/* ---------- 결과 보여주기(3초) ---------- */
+function showResult(text, cap) {
+  $layer.innerHTML = `<div class="show-result" data-act="close-layer"><div class="big">${esc(text)}</div><div class="cap">${esc(cap)}</div></div>`;
+  clearTimeout(showResult.t);
+  showResult.t = setTimeout(() => { $layer.innerHTML = ''; }, SHOW_SEC * 1000);
+}
+
+/* ---------- 길게 누르기 시트(이름 수정·퇴장 처리) ---------- */
+function openSeatSheet(i) {
+  const gameOn = inGame();
+  const p = S.players[i];
+  const name = p ? p.name : (S.names[i] || '');
+  const canExit = gameOn && p && !p.out;
+  $layer.innerHTML = `<div class="overlay" data-act="close-layer"><div class="sheet" data-stop>
+      <h3>${i + 1}번 좌석</h3>
+      <label class="muted" for="sheet-name">이름 수정</label>
+      <div class="field" style="margin-top:var(--sp-1)"><input class="input" id="sheet-name" type="text" maxlength="12" autocomplete="off" value="${esc(name)}"><button class="btn btn-secondary" type="button" data-act="sheet-save" data-seat-i="${i}">저장</button></div>
+      ${canExit ? `<div class="btn-stack" style="margin-top:var(--sp-3)"><button class="btn btn-secondary" type="button" data-act="sheet-exit" data-seat-i="${i}">퇴장 처리</button></div><p class="muted" style="margin-top:var(--sp-2)">퇴장은 사망과 같고 성직자 부활 대상에서 제외됩니다. 승패를 바로 다시 판정합니다.</p>` : ''}
+      <div class="btn-stack" style="margin-top:var(--sp-3)"><button class="btn btn-secondary" type="button" data-act="close-layer">닫기</button></div>
+    </div></div>`;
+}
+
+/* ---------- 입력 처리 ---------- */
+function onSeat(i) {
+  const s = S;
+  if (s.screen === 'names') {
+    saveNameInput();
+    quiet(x => { x.nameIdx = i; });
+    const el = document.getElementById('name-in'); if (el) el.focus();
+    return;
+  }
+  if (s.screen === 'assign' && s.assign.i >= 0) {
+    const role = L.assignQueue(s.counts)[s.assign.i];
+    const p = s.players[i];
+    const k = s.counts[role];
+    const have = s.players.filter(x => x.role === role).length;
+    if (p.role === role) commit(x => { x.players[i].role = null; });
+    else if (p.role == null && have < k) commit(x => { x.players[i].role = role; });
+    return;
+  }
+  if (s.screen === 'day1') { if (L.isAlive(s.players[i])) commit(x => { x.introIdx = i; }); return; }
+  if (s.screen === 'night' && s.night.i >= 0) {
+    const role = L.nightRoles(s)[s.night.i];
+    if (!L.stepInfo(s, role).active || !L.canTarget(s, role, i)) return;
+    commit(x => { x.night.t[role] = x.night.t[role] === i ? null : i; });
+    return;
+  }
+  if (s.screen === 'vote') {
+    if (s.vote.stage === 'pick' && L.isAlive(s.players[i])) commit(x => { x.vote.top = i; });
+    else if (s.vote.stage === 'madam' && L.isAlive(s.players[i])) commit(x => { x.vote.madam = i; });
+  }
+}
+
+function saveNameInput() {
+  const el = document.getElementById('name-in');
+  if (!el) return;
+  const i = S.nameIdx;
+  if ((S.names[i] || '') !== el.value) commit(x => { x.names[i] = el.value; });
+}
+
+const Actions = {
+  'go-count': () => commit(Flow.toCount),
+  'n-dec': () => commit(s => Flow.setN(s, s.n - 1)),
+  'n-inc': () => commit(s => Flow.setN(s, s.n + 1)),
+  'go-config': () => commit(Flow.toConfig),
+  'c-dec': (el) => commit(s => { s.counts[el.dataset.role] = Math.max(0, s.counts[el.dataset.role] - 1); }),
+  'c-inc': (el) => commit(s => { s.counts[el.dataset.role] = Math.min(s.n, s.counts[el.dataset.role] + 1); }),
+  'c-add': (el) => commit(s => { const id = el.dataset.role; if (!s.extraRoles.includes(id)) s.extraRoles.push(id); s.counts[id] = Math.max(1, s.counts[id]); }),
+  'c-reset': () => commit(s => { s.counts = L.recommended(s.n); s.countsFor = s.n; s.extraRoles = []; }),
+  'go-names': () => { if (L.validateRoleConfig(S.counts, S.n).ok) commit(Flow.toNames); },
+  'name-next': () => { saveNameInput(); quiet(s => { s.nameIdx = (s.nameIdx + 1) % s.n; }); const el = document.getElementById('name-in'); if (el) el.focus(); },
+  'go-assign': () => { saveNameInput(); commit(Flow.toAssign); },
+  'assign-next': () => commit(s => { s.assign.i += 1; }),
+  'assign-random': () => commit(s => { const role = L.assignQueue(s.counts)[s.assign.i]; L.randomPick(s, role, s.counts[role]); }),
+  'go-mafiacheck': () => commit(Flow.toMafiaCheck),
+  'go-day1': () => commit(Flow.toDay1),
+  'intro-next': () => commit(s => {
+    const n = s.players.length;
+    for (let k = 1; k <= n; k++) { const j = (s.introIdx + k) % n; if (L.isAlive(s.players[j])) { s.introIdx = j; break; } }
+  }),
+  'go-night': () => commit(Flow.toNight),
+  'night-next': () => commit(s => {
+    const roles = L.nightRoles(s);
+    if (s.night.i >= roles.length - 1) Flow.toMorning(s); else Flow.nightStep(s, s.night.i + 1);
+  }),
+  'mafia-extend': () => quiet(s => startTimer(s, 'call-mafia', CALL_SEC, '마피아 · 추가 8초 후 마지막 지목')),
+  'show-result': () => {
+    const role = L.nightRoles(S)[S.night.i];
+    const t = S.night.t[role];
+    if (t == null) return;
+    if (role === 'police') showResult(L.policeResult(S, t) ? '엄지 위' : '엄지 아래', L.policeResult(S, t) ? '마피아입니다' : '마피아가 아닙니다');
+    else showResult(L.roleName(S.players[t].role), `${nm(S, t)}님의 역할`);
+  },
+  'go-discussion': () => commit(Flow.toDiscussion),
+  'timer-restart': () => quiet(s => startTimer(s, 'discuss', DISCUSS_SEC, '토론')),
+  'go-vote': () => commit(Flow.toVote),
+  'vote-tie': () => commit(s => { s.vote.top = 'tie'; }),
+  'madam-skip': () => commit(s => { s.vote.madam = MADAM_SKIP; }),
+  'vote-next': () => commit(Flow.voteNext),
+  'yes-dec': () => commit(s => { s.vote.yes = Math.max(0, s.vote.yes - 1); }),
+  'yes-inc': () => commit(s => { s.vote.yes = Math.min(L.aliveCount(s.players), s.vote.yes + 1); }),
+  'go-result': () => commit(Flow.toResult),
+  'same-members': () => commit(Flow.newGameSameMembers),
+  'reveal': () => { if (revealing()) hideReveal(); else showReveal(); },
+  'undo': () => undo(),
+  'home': () => {
+    if (!confirm('진행 중인 게임을 끝내고 처음 화면으로 갈까요? [되돌리기]로 1단계 복구할 수 있습니다.')) return;
+    commit(s => { const keep = freshState(); Object.keys(s).forEach(k => delete s[k]); Object.assign(s, keep); });
+  },
+  'close-layer': () => { $layer.innerHTML = ''; },
+  'sheet-save': (el) => {
+    const i = +el.dataset.seatI; const v = document.getElementById('sheet-name').value;
+    $layer.innerHTML = '';
+    commit(s => { if (s.players[i]) s.players[i].name = v.trim(); s.names[i] = v; });
+  },
+  'sheet-exit': (el) => { const i = +el.dataset.seatI; $layer.innerHTML = ''; commit(s => Flow.exit(s, i)); },
+};
+
+document.addEventListener('click', (e) => {
+  if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
+  const stop = e.target.closest('[data-stop]');
+  const el = e.target.closest('[data-act],[data-seat]');
+  if (!el) return;
+  if (stop && !stop.contains(el)) return;
+  if (stop && el.dataset.act === 'close-layer' && el.classList.contains('overlay')) return;
+  if (el.hasAttribute('data-seat')) { onSeat(+el.dataset.seat); return; }
+  const fn = Actions[el.dataset.act];
+  if (fn) fn(el);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'name-in') { e.preventDefault(); Actions['name-next'](); }
+  if (e.key === 'Enter' && e.target.id === 'sheet-name') { e.preventDefault(); const b = document.querySelector('[data-act="sheet-save"]'); if (b) b.click(); }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'name-in') { S.names[S.nameIdx] = e.target.value; persist(); }
+});
+
+/* 길게 누르기 0.6초(결정 17) */
+let pressTimer = null, suppressClick = false, pressStart = null;
+document.addEventListener('pointerdown', (e) => {
+  const seat = e.target.closest('[data-seat]');
+  if (!seat) return;
+  if (!['names', 'assign', 'mafiaCheck', 'day1', 'night', 'morning', 'discussion', 'vote'].includes(S.screen)) return;
+  pressStart = { x: e.clientX, y: e.clientY };
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => { suppressClick = true; pressTimer = null; openSeatSheet(+seat.dataset.seat); }, LONG_PRESS_MS);
+});
+const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+document.addEventListener('pointerup', cancelPress);
+document.addEventListener('pointercancel', cancelPress);
+document.addEventListener('pointermove', (e) => { if (pressStart && pressTimer && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10) cancelPress(); });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-seat]')) e.preventDefault(); });
+
+/* ---------- Wake Lock(결정 24: 미지원·file://에서는 조용히 생략) ---------- */
+let wakeLock = null;
+async function syncWakeLock() {
+  const want = S.screen !== 'start' && S.screen !== 'count' && S.screen !== 'config' && S.screen !== 'result' && document.visibilityState === 'visible';
+  try {
+    if (want && !wakeLock && 'wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!want && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncWakeLock(); });
+
+/* =========================================================
+   자체 테스트: 주소 끝에 #test 를 붙여 열거나 콘솔에서 HostTests.run()
+   ========================================================= */
+const HostTests = {
+  mk(roles, extra = {}) {
+    const s = freshState();
+    s.n = roles.length;
+    s.names = roles.map((r, i) => 'P' + (i + 1));
+    s.players = roles.map((r, i) => ({ name: 'P' + (i + 1), role: r, alive: true, out: false, soldierUsed: false }));
+    s.counts = L.emptyCounts(); roles.forEach(r => { if (r !== 'citizen') s.counts[r]++; });
+    s.screen = 'night'; s.day = 2; s.night = { i: -1, t: {} };
+    return Object.assign(s, extra);
+  },
+  night(s, t) { s.night = { i: -1, t }; return L.resolveNight(s); },
+  /* guest.html과 ROLES 글자 단위 비교(CLAUDE.md: 두 파일 같은 상수). file://에서는 브라우저가 다른 파일 읽기를 막아 "건너뜀" */
+  async compareGuest(url = 'guest.html') {
+    const pick = t => { const i = t.indexOf('const ROLES = ['); const j = t.indexOf('];', i); return i < 0 || j < 0 ? null : t.slice(i, j + 2); };
+    const mine = pick(Array.from(document.scripts).map(x => x.textContent).join('\n'));
+    let theirs;
+    if (location.protocol === 'file:') return { result: 'skip', reason: 'guest.html을 읽을 수 없음(file://)' };
+    try { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); theirs = pick(await r.text()); }
+    catch (e) { return { result: 'skip', reason: 'guest.html을 읽을 수 없음(' + (location.protocol === 'file:' ? 'file://' : e.message) + ')' }; }
+    if (!mine || !theirs) return { result: 'fail', reason: 'ROLES 블록을 찾지 못함' };
+    if (mine === theirs) return { result: 'pass' };
+    const a = mine.split('\n'), b = theirs.split('\n'); const k = a.findIndex((l, i) => l !== b[i]);
+    return { result: 'fail', reason: `${k + 1}번째 줄부터 다름`, host: a[k], guest: b[k] };
+  },
+  run() {
+    const out = [];
+    let pass = 0, fail = 0;
+    const T = (name, fn) => {
+      try { const ok = fn(); if (ok === true) { pass++; out.push('PASS ' + name); } else { fail++; out.push('FAIL ' + name + (ok ? ' → ' + ok : '')); } }
+      catch (e) { fail++; out.push('FAIL ' + name + ' → ' + e.message); }
+    };
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b) ? true : `${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`;
+    const H = HostTests;
+
+    // ---- 역할 구성 검증 ----
+    T('01 구성: 마피아 0명이면 진행 불가', () => { const c = L.recommended(8); c.mafia = 0; const v = L.validateRoleConfig(c, 8); return !v.ok && v.blocks.includes('마피아가 0명입니다.') || v; });
+    T('02 구성: 마피아팀 ≥ 시민팀이면 진행 불가(6명·마피아 3)', () => { const c = L.recommended(6); c.mafia = 3; const v = L.validateRoleConfig(c, 6); return !v.ok && v.blocks.some(b => b.startsWith('마피아팀이 시민팀')) || v; });
+    T('03 구성: 일반 시민 음수면 진행 불가', () => { const c = L.recommended(6); c.soldier = 4; const v = L.validateRoleConfig(c, 6); return !v.ok && v.blocks.includes('일반 시민이 음수입니다.') || v; });
+    T('04 구성: 권장안 6~20명 모두 진행 가능, 일반 시민 수 표와 일치', () => {
+      for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) { const v = L.validateRoleConfig(L.recommended(n), n); if (!v.ok) return n + '명 ' + v.blocks; if (v.citizen !== REC_TABLE[n][5]) return n + '명 시민 ' + v.citizen; }
+      return true;
+    });
+    T('05 구성: 비중 35% 이상 경고(8명·마피아 3), 20% 미만 경고(11명·마피아 2)', () => {
+      const a = L.recommended(8); a.mafia = 3; const b = L.recommended(11); b.mafia = 2;
+      return L.validateRoleConfig(a, 8).warns.includes('마피아팀 비중이 35% 이상입니다.') && L.validateRoleConfig(b, 11).warns.includes('마피아팀 비중이 20% 미만입니다.') || 'warn 없음';
+    });
+    T('06 구성: 특수 시민 채움 순서 군인→정치인→영매→기자', () => { const c = L.recommended(14); return eq([c.soldier, c.politician, c.medium, c.reporter, c.priest], [1, 1, 1, 1, 0]); });
+
+    // ---- 승리 판정 ----
+    T('07 승리: 마피아 전멸이면 스파이·마담이 남아도 시민팀(결정 2)', () => { const s = H.mk(['mafia', 'spy', 'madam', 'police', 'citizen', 'citizen']); s.players[0].alive = false; return eq(L.checkWinner(s.players), 'citizen'); });
+    T('08 승리: 마피아팀 ≥ 시민팀이면 마피아팀', () => { const s = H.mk(['mafia', 'spy', 'police', 'citizen', 'citizen', 'citizen']); s.players[3].alive = false; s.players[4].alive = false; return eq(L.checkWinner(s.players), 'mafia'); });
+    T('09 승리: 둘 다 아니면 계속', () => { const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen']); return eq(L.checkWinner(s.players), null); });
+    T('10 승리: 시민팀 조건을 먼저 확인(마피아 0·마피아팀 ≥ 시민팀 동시)', () => { const s = H.mk(['mafia', 'spy', 'madam', 'citizen', 'citizen', 'citizen']); [0, 3, 4].forEach(i => { s.players[i].alive = false; }); return eq(L.checkWinner(s.players), 'citizen'); });
+
+    // ---- 밤 판정 ----
+    T('11 밤: 마피아 지목 → 사망', () => { const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen']); const r = H.night(s, { mafia: 3 }); return eq([r.deaths, s.players[3].alive], [[3], false]); });
+    T('12 밤: 의사 보호(자기 자신)면 생존', () => { const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen']); const r = H.night(s, { mafia: 2, doctor: 2 }); return eq([r.deaths, r.saved], [[], 'doctor']); });
+    T('13 밤: 군인 1회 버팀, 두 번째는 사망', () => {
+      const s = H.mk(['mafia', 'soldier', 'doctor', 'citizen', 'citizen', 'citizen']);
+      const a = H.night(s, { mafia: 1 }); const b = H.night(s, { mafia: 1 });
+      return eq([a.saved, a.deaths, b.deaths, s.players[1].alive], ['soldier', [], [1], false]);
+    });
+    T('14 밤: 의사 보호가 군인보다 먼저(군인 버팀 미사용 유지)', () => { const s = H.mk(['mafia', 'soldier', 'doctor', 'citizen', 'citizen', 'citizen']); const r = H.night(s, { mafia: 1, doctor: 1 }); return eq([r.saved, s.players[1].soldierUsed], ['doctor', false]); });
+    T('15 밤: 마담이 의사를 봉인하면 보호 무효 → 사망', () => { const s = H.mk(['mafia', 'madam', 'doctor', 'police', 'citizen', 'citizen', 'citizen', 'citizen']); s.sealed = 2; const info = L.stepInfo(s, 'doctor'); const r = H.night(s, { mafia: 4, doctor: 4 }); return eq([info.active, info.reason, r.deaths, s.sealed], [false, '봉인됨', [4], null]); });
+    T('16 밤: 마피아 1명이 봉인되면 살해 없음(결정 3)', () => { const s = H.mk(['mafia', 'madam', 'police', 'citizen', 'citizen', 'citizen']); s.sealed = 0; const r = H.night(s, { mafia: 3 }); return eq([L.stepInfo(H.mk(['mafia', 'citizen'], { sealed: 0 }), 'mafia').active, r.deaths], [false, []]); });
+    T('17 밤: 마피아 2명 중 1명 봉인 → 다른 마피아가 지목, 살해됨', () => { const s = H.mk(['mafia', 'mafia', 'madam', 'police', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen']); s.sealed = 0; const info = L.stepInfo(s, 'mafia'); const r = H.night(s, { mafia: 3 }); return eq([info.active, info.sealedNames, r.deaths], [true, ['P1'], [3]]); });
+    T('18 밤: 경찰이 스파이·마담 조사 → 엄지 위(결정 1), 시민 → 아래', () => { const s = H.mk(['mafia', 'spy', 'madam', 'police', 'citizen', 'citizen', 'citizen', 'citizen']); return eq([L.policeResult(s, 1), L.policeResult(s, 2), L.policeResult(s, 4)], [true, true, false]); });
+    T('19 밤: 스파이가 마피아 조사 → 접선, 다음 밤 스파이 개별 호출은 하는 척', () => {
+      const s = H.mk(['mafia', 'spy', 'police', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen']);
+      const r = H.night(s, { spy: 0 }); const info = L.stepInfo(s, 'spy');
+      return eq([r.contacted, s.contacted, info.active, L.stepInfo(s, 'mafia').contactedSpies], [true, [1], false, [1]]);
+    });
+    T('20 밤: 스파이가 시민 조사 → 접선 없음', () => { const s = H.mk(['mafia', 'spy', 'police', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen']); const r = H.night(s, { spy: 3 }); return eq([r.contacted, s.contacted], [false, []]); });
+    T('21 밤: 기자 조사 → 다음 아침 공개, 1회 사용 후 하는 척', () => {
+      const s = H.mk(['mafia', 'reporter', 'police', 'citizen', 'citizen', 'citizen']);
+      const r = H.night(s, { reporter: 0 }); const info = L.stepInfo(s, 'reporter');
+      return eq([r.reporter, s.used.reporter, info.active, info.reason], [{ target: 0, role: 'mafia' }, true, false, '능력 사용 완료']);
+    });
+    T('22 밤: 기자가 조사한 밤에 사망 → 비공개, 사용권 소모(결정 7)', () => { const s = H.mk(['mafia', 'reporter', 'police', 'citizen', 'citizen', 'citizen']); const r = H.night(s, { mafia: 1, reporter: 0 }); return eq([r.reporter, s.used.reporter], [null, true]); });
+    T('23 밤: 기자 조사 대상이 그날 밤 사망해도 공개', () => { const s = H.mk(['mafia', 'reporter', 'police', 'citizen', 'citizen', 'citizen']); const r = H.night(s, { mafia: 3, reporter: 3 }); return eq([r.deaths, r.reporter], [[3], { target: 3, role: 'citizen' }]); });
+    T('24 밤: 봉인된 기자는 사용권 유지(결정 4)', () => { const s = H.mk(['mafia', 'madam', 'reporter', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen']); s.sealed = 2; const r = H.night(s, { reporter: 0 }); return eq([r.reporter, s.used.reporter, L.stepInfo(s, 'reporter').active], [null, false, true]); });
+    T('25 밤: 성직자 부활(역할·군인 버팀 여부 유지), 1회 후 하는 척', () => {
+      const s = H.mk(['mafia', 'priest', 'soldier', 'citizen', 'citizen', 'citizen']);
+      s.players[2].alive = false; s.players[2].soldierUsed = true;
+      const r = H.night(s, { priest: 2 });
+      return eq([r.revived, s.players[2].alive, s.players[2].role, s.players[2].soldierUsed, s.used.priest, L.stepInfo(s, 'priest').active], [2, true, 'soldier', true, true, false]);
+    });
+    T('26 밤: 성직자는 퇴장자·생존자를 대상으로 고를 수 없음', () => { const s = H.mk(['mafia', 'priest', 'citizen', 'citizen', 'citizen', 'citizen']); L.exitPlayer(s, 2); s.players[3].alive = false; return eq([L.canTarget(s, 'priest', 2), L.canTarget(s, 'priest', 3), L.canTarget(s, 'priest', 4)], [false, true, false]); });
+    T('27 밤: 성직자 봉인 시 사용권 유지(결정 4)', () => { const s = H.mk(['mafia', 'madam', 'priest', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen']); s.players[3].alive = false; s.sealed = 2; const r = H.night(s, { priest: 3 }); return eq([r.revived, s.used.priest, s.players[3].alive], [null, false, false]); });
+    T('28 밤: 사망한 역할은 하는 척, 이번 게임에 없는 역할은 호출 안 함', () => { const s = H.mk(['mafia', 'doctor', 'citizen', 'citizen', 'citizen', 'citizen']); s.players[1].alive = false; return eq([L.nightRoles(s), L.stepInfo(s, 'doctor').reason], [['mafia', 'doctor'], '사망']); });
+    T('29 밤: 영매는 사망자(퇴장 포함)만 대상', () => { const s = H.mk(['mafia', 'medium', 'citizen', 'citizen', 'citizen', 'citizen']); s.players[2].alive = false; L.exitPlayer(s, 3); return eq([L.canTarget(s, 'medium', 2), L.canTarget(s, 'medium', 3), L.canTarget(s, 'medium', 4)], [true, true, false]); });
+
+    // ---- 투표 ----
+    T('30 투표: 생존자 전원(최다 득표자 포함, 퇴장자 제외) 과반이면 처형', () => {
+      const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen', 'citizen']); L.exitPlayer(s, 6); // 생존 6
+      const a = L.resolveVote(clone(s), 3, 3); const b = L.resolveVote(s, 3, 4);
+      return eq([a.executed, b.executed, b.alive, s.players[3].alive], [false, true, 6, false]);
+    });
+    T('31 투표: 최다 득표 동률이면 처형 없음', () => { const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen']); return eq(L.resolveVote(s, 'tie', 6), { executed: false, tie: true }); });
+    T('32 투표: 정치인은 과반이어도 처형되지 않고 공개(결정 9)', () => { const s = H.mk(['mafia', 'politician', 'doctor', 'citizen', 'citizen', 'citizen']); const r = L.resolveVote(s, 1, 6); return eq([r.executed, r.politician, s.players[1].alive], [false, true, true]); });
+    T('33 투표: 마담 봉인은 동률이어도 그날 밤 적용', () => {
+      const s = H.mk(['mafia', 'madam', 'doctor', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen']); s.screen = 'vote';
+      Flow.toVote(s); s.vote.top = 'tie'; Flow.voteNext(s); s.vote.madam = 2; Flow.voteNext(s);
+      return eq([s.vote.stage, s.sealed, s.vote.result.tie], ['done', 2, true]);
+    });
+    T('34 투표: 마담이 없으면 마담 단계 생략, 변론 → 찬반 → 처형 후 승리 판정', () => {
+      const s = H.mk(['mafia', 'police', 'citizen', 'citizen', 'citizen', 'citizen']);
+      Flow.toVote(s); s.vote.top = 0; Flow.voteNext(s); const st1 = s.vote.stage; Flow.voteNext(s); s.vote.yes = 4; Flow.voteNext(s);
+      return eq([st1, s.vote.result.executed, s.winner], ['defense', true, 'citizen']);
+    });
+
+    // ---- 퇴장·되돌리기·저장·배정 ----
+    T('35 퇴장: 사망과 동일, 즉시 재판정 → 결과 화면(결정 12)', () => {
+      const s = H.mk(['mafia', 'police', 'citizen', 'citizen', 'citizen', 'citizen']); s.screen = 'discussion';
+      Flow.exit(s, 0); return eq([s.players[0].out, s.players[0].alive, s.winner, s.screen], [true, false, 'citizen', 'result']);
+    });
+    T('36 퇴장: 승패 미결정이면 화면 유지', () => { const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen', 'citizen']); s.screen = 'discussion'; Flow.exit(s, 3); return eq([s.winner, s.screen], [null, 'discussion']); });
+    T('37 되돌리기: 직전 동작 1개만 복구', () => {
+      const keepS = S, keepP = PREV, keepStore = Store.load();
+      try {
+        S = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen']); PREV = null;
+        Flow.nightStep(S, 0);
+        commit(s => { s.night.t.mafia = 3; });
+        commit(s => { s.night.t.mafia = 4; });
+        undo(); const a = S.night.t.mafia; const canAgain = PREV !== null;
+        return eq([a, canAgain], [3, false]);
+      } finally { S = keepS; PREV = keepP; if (keepStore) Store.save(keepStore); else Store.clear(); }
+    });
+    T('38 저장: 상태 저장 → 다시 읽으면 같은 화면·같은 상태(이어하기)', () => {
+      const key = 'mafia-host-test';
+      const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen']); s.screen = 'vote'; Flow.toVote(s); s.vote.top = 2;
+      Store.save({ state: s, prev: null }, key); const back = Store.load(key); Store.clear(key);
+      return eq(back.state, s);
+    });
+    T('39 배정: 랜덤 뽑기·다시 뽑기 후 역할 수 정확, 남은 좌석은 시민', () => {
+      const s = freshState(); Flow.setN(s, 16); Flow.toConfig(s); Flow.toAssign(s);
+      L.assignQueue(s.counts).forEach(r => { L.randomPick(s, r, s.counts[r]); L.randomPick(s, r, s.counts[r]); });
+      L.fillCitizens(s);
+      const cnt = {}; s.players.forEach(p => { cnt[p.role] = (cnt[p.role] || 0) + 1; });
+      return eq([cnt.mafia, cnt.spy, cnt.police, cnt.doctor, cnt.soldier, cnt.politician, cnt.medium, cnt.reporter, cnt.citizen], [4, 1, 1, 1, 1, 1, 1, 1, 5]);
+    });
+    T('40 배정 순서: 마피아→마피아 보조→경찰→의사→특수 시민(결정 19)', () => { const c = L.emptyCounts(); Object.keys(c).forEach(k => { c[k] = 1; }); return eq(L.assignQueue(c), ['mafia', 'spy', 'madam', 'police', 'doctor', 'soldier', 'politician', 'medium', 'reporter', 'priest']); });
+    T('41 같은 멤버로 새 게임: 이름 유지, 인원 줄이면 뒤쪽 좌석 삭제·늘리면 빈 좌석', () => {
+      const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen', 'citizen']); s.winner = 'citizen';
+      Flow.newGameSameMembers(s); const a = s.names.slice(); Flow.setN(s, 6); const b = s.names.slice(); Flow.setN(s, 8);
+      return eq([s.screen, a.length, b, s.names.length, s.names[7], s.players.length], ['count', 7, ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'], 8, '', 0]);
+    });
+    // ---- 결정 32~36 ----
+    T('43 같은 역할 2명: 의사 2명 중 1명 봉인 → 남은 의사가 보호(결정 32)', () => { const s = H.mk(['mafia', 'madam', 'doctor', 'doctor', 'citizen', 'citizen', 'citizen', 'citizen']); s.sealed = 2; const a = L.stepInfo(s, 'doctor').active; const r = H.night(s, { mafia: 4, doctor: 4 }); return eq([a, r.saved, r.deaths], [true, 'doctor', []]); });
+    T('44 같은 역할 2명: 기자 1회권은 역할 단위로 1회(결정 32)', () => { const s = H.mk(['mafia', 'reporter', 'reporter', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen']); H.night(s, { reporter: 0 }); return eq([s.used.reporter, L.stepInfo(s, 'reporter').active, L.stepInfo(s, 'reporter').reason], [true, false, '능력 사용 완료']); });
+    T('45 스파이가 마담·스파이 조사 → 접선 없음(결정 33)', () => { const s = H.mk(['mafia', 'spy', 'spy', 'madam', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen']); const a = H.night(s, { spy: 3 }); const b = H.night(s, { spy: 2 }); return eq([a.contacted, b.contacted, s.contacted], [false, false, []]); });
+    T('46 마담이 가리킨 뒤 같은 투표로 처형 → 그날 밤 봉인 적용(결정 34)', () => {
+      const s = H.mk(['mafia', 'madam', 'police', 'citizen', 'citizen', 'citizen', 'citizen']); Flow.toVote(s);
+      s.vote.top = 1; Flow.voteNext(s); s.vote.madam = 2; Flow.voteNext(s); Flow.voteNext(s); s.vote.yes = 5; Flow.voteNext(s);
+      return eq([s.vote.result.executed, s.players[1].alive, s.sealed, L.stepInfo(s, 'police').reason], [true, false, 2, '봉인됨']);
+    });
+    T('47 밤 진행 중 퇴장으로 승패 결정 → 즉시 결과 화면(결정 36)', () => { const s = H.mk(['mafia', 'police', 'citizen', 'citizen', 'citizen', 'citizen']); Flow.toNight(s); Flow.exit(s, 0); return eq([s.winner, s.screen], ['citizen', 'result']); });
+    T('48 인원 범위 6~20: 범위 밖으로 못 늘리고 줄임, 17~20명 권장안 표와 일치(결정 37)', () => {
+      const s = freshState(); Flow.setN(s, 20); const a = s.n; Flow.setN(s, 21); const b = s.n; Flow.setN(s, 5); const c = s.n;
+      const r = [17, 18, 19, 20].map(n => { const k = L.recommended(n); return [k.mafia, k.spy, k.police, k.doctor, k.soldier + k.politician + k.medium + k.reporter + k.priest, L.citizenCount(k, n)]; });
+      return eq([a, b, c, r, L.recommended(17).priest], [20, 20, 6, [[4, 1, 1, 1, 5, 5], [4, 1, 1, 1, 5, 6], [5, 1, 1, 1, 5, 6], [5, 1, 1, 1, 5, 7]], 1]);
+    });
+    T('49 한 판 진행(20명): 배정 → 밤 → 투표 반복 → 시민팀 승리(결정 37)', () => {
+      const s = freshState(); Flow.setN(s, 20); s.names = s.names.map((x, i) => 'P' + (i + 1)); Flow.toConfig(s);
+      if (!L.validateRoleConfig(s.counts, 20).ok) return '구성 불가';
+      Flow.toAssign(s); L.assignQueue(s.counts).forEach(r => L.randomPick(s, r, s.counts[r])); L.fillCitizens(s);
+      if (s.players.length !== 20 || s.players.some(p => !p.role)) return '배정 실패';
+      let guard = 0;
+      while (!s.winner && guard++ < 30) {
+        Flow.toNight(s); s.night.t = {}; Flow.toMorning(s); if (s.winner) break;
+        Flow.toDiscussion(s); Flow.toVote(s);
+        const t = s.players.findIndex(p => L.isAlive(p) && p.role === 'mafia');
+        s.vote.top = t; while (s.vote.stage !== 'count' && s.vote.stage !== 'done') { if (s.vote.stage === 'madam') s.vote.madam = MADAM_SKIP; Flow.voteNext(s); }
+        if (s.vote.stage === 'count') { s.vote.yes = s.players.filter(L.isAlive).length; Flow.voteNext(s); }
+      }
+      if (s.winner) Flow.toResult(s);
+      return eq([s.winner, s.screen, s.players.filter(p => p.role === 'mafia').every(p => !p.alive)], ['citizen', 'result', true]);
+    });
+    T('50 ROLES: 호스트가 쓰는 필드(id·name·team·timing·level) 모두 있음, 역할 11개', () => {
+      const ids = ROLES.map(r => r.id); const bad = ROLES.filter(r => !r.id || !r.name || !['mafia', 'citizen'].includes(r.team) || !r.timing || !r.level || !document.getElementById('s-' + r.id));
+      return eq([ids.length, bad.map(r => r.id), ['mafia', 'spy', 'madam', 'police', 'doctor', 'soldier', 'politician', 'medium', 'reporter', 'priest', 'citizen'].every(x => ids.includes(x))], [11, [], true]);
+    });
+    T('51 좌석 테이블: 6~20명 크기가 시안 기준값과 일치, 좌석끼리 겹치지 않음(중심 거리 ≥ 좌석 54px + 3px)(결정 37)', () => {
+      const want = { 6: [193, 193], 7: [193, 193], 8: [207, 207], 10: [243, 243], 12: [279, 279], 15: [333, 333], 16: [343, 356], 18: [343, 420], 19: [343, 444], 20: [343, 444] };
+      for (const n in want) { const g = seatLayout(+n); if (g.W !== want[n][0] || g.H !== want[n][1]) return `${n}명 ${g.W}×${g.H}`; }
+      let worst = Infinity, at = 0;
+      for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
+        const pts = Array.from({ length: n }, (_, i) => seatXY(i, n));
+        for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { const d = Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y); if (d < worst) { worst = d; at = n; } }
+        const { W, H } = seatLayout(n); if (pts.some(p => Math.abs(p.x) + 27 > W / 2 + 1e-6 || Math.abs(p.y) + 27 > H / 2 + 1e-6)) return n + '명 좌석이 영역 밖';
+      }
+      const p0 = seatXY(0, 20), p1 = seatXY(1, 20);
+      return worst >= 54 + 3 && Math.abs(p0.x) < 1e-9 && p0.y < 0 && p1.x > 0 ? true : `최소 거리 ${worst.toFixed(2)}px(${at}명)`;
+    });
+    T('42 한 판 진행(6명): 밤 사망 → 투표 처형 → 시민팀 승리', () => {
+      const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen']); s.day = 1;
+      Flow.toNight(s); s.night.t = { mafia: 3, doctor: 4, police: 0 }; Flow.toMorning(s);
+      const d = s.morning.deaths.slice(); Flow.toDiscussion(s); Flow.toVote(s); s.vote.top = 0; Flow.voteNext(s); Flow.voteNext(s); s.vote.yes = 4; Flow.voteNext(s);
+      if (s.winner) Flow.toResult(s);
+      return eq([d, s.winner, s.screen, s.day], [[3], 'citizen', 'result', 2]);
+    });
+
+    const summary = `${pass} 통과 / ${fail} 실패 (총 ${pass + fail})`;
+    console.log(out.join('\n') + '\n' + summary);
+    return { pass, fail, lines: out, summary };
+  },
+};
+window.HostTests = HostTests;
+
+/* ---------- 시작 ---------- */
+(function boot() {
+  if (location.hash === '#test') {
+    const r = HostTests.run();
+    $app.innerHTML = `<h2 class="sub">자체 테스트</h2><p>${esc(r.summary)}</p><div id="test-out">${esc(r.lines.join('\n'))}</div>`;
+    document.title = `TEST ${r.fail === 0 ? 'OK' : 'FAIL'} ${r.summary}`;
+    HostTests.compareGuest().then(c => {
+      const line = c.result === 'pass' ? 'PASS guest.html과 ROLES 글자 단위 일치' : c.result === 'skip' ? 'SKIP guest.html과 ROLES 비교 · ' + c.reason : 'FAIL guest.html과 ROLES 다름 · ' + c.reason;
+      document.getElementById('test-out').textContent += '\n' + line;
+    });
+    return;
+  }
+  const saved = Store.load();
+  if (saved && saved.state && saved.state.v === 1) { S = Object.assign(freshState(), saved.state); PREV = saved.prev || null; }
+  if (S.timer && Date.now() >= S.timer.endAt) notifiedEnd = S.timer.endAt;
+  render();
+})();
+</script>
+</body>
+</html>
