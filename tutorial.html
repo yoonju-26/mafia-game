@@ -12,7 +12,7 @@
    마피아 게임 디자인 토큰 (1단계 시안)
    - 주간(기본): :root
    - 야간: [data-phase="night"] 를 붙인 요소와 그 안쪽 전체
-     (host.html은 밤 단계 동안 <body data-phase="night"> 로 전환)
+     (host-guide.html은 밤 단계 동안 <body data-phase="night"> 로 전환)
    - 색은 브리프 7종(ink·surface·blood·bone·paper·cta·citizen)과
      그 명암 변형(-2, -muted, -edge, -pressed, -on)만 사용함.
    ========================================================= */
@@ -289,7 +289,7 @@
 </div>
 
 <script>
-  // host.html의 ROLES와 같은 내용을 유지할 것
+  // host-guide.html의 ROLES와 같은 내용을 유지할 것
   // 일러스트는 역할 id로 찾음: design/illustrations/<id>.svg = 이 파일의 <symbol id="s-<id>">
   const ROLES = [
     { id: 'mafia', name: '마피아', team: 'mafia', timing: '매 밤', level: '기본',
@@ -326,7 +326,7 @@
       ability: '능력이 없어요. 토론과 투표로 마피아를 찾아요.',
       tip: '누가 누구를 감싸고 누구에게 투표했는지 기억하세요. 시민팀의 가장 큰 힘은 표예요.' },
   ];
-  // 게스트 전용: 이 역할이 게임에서 실제로 하는 일(docs/rules.md 기준). host.html에는 없음
+  // 게스트 전용: 이 역할이 게임에서 실제로 하는 일(docs/rules.md 기준). host-guide.html에는 없음
   const GUIDE = {
     mafia: '첫날 밤에는 고개를 들어 다른 마피아와 얼굴만 확인해요(살해 없음). 둘째 밤부터 사회자가 부르면 고개를 들고 8초 안에 함께 1명을 가리켜요. 접선한 스파이도 같이 고개를 들어요. 지목이 갈리면 8초를 더 주고, 마지막으로 가리킨 사람으로 정해져요.',
     spy: '사회자가 부르면 고개를 들고 1명을 가리켜요. 사회자가 그 사람의 역할명을 3초 동안 보여 줘요. 마피아를 찾으면 접선하고, 다음 밤부터 마피아와 함께 고개를 들어요.',

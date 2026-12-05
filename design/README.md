@@ -4,7 +4,7 @@
 
 **확정(2026-12-03, 사용자)**: 색 토큰·일러스트·배경 패턴·컴포넌트 전체. 좌석 테이블(15명까지 정사각형·16명부터 세로 확장, 결정 사항 37번)은 2026-12-05 사용자 확정. 이 문서와 `components.html`이 제작 기준.
 
-제작자는 아래 파일 내용을 **복사해 각 HTML 안에 인라인으로** 넣는다(단일 파일 제약). `components.html`은 미리보기용이라 `tokens.css`를 `<link>`로 읽지만, `guest.html`·`host.html`에서는 `<style>` 안에 붙여 넣는다.
+제작자는 아래 파일 내용을 **복사해 각 HTML 안에 인라인으로** 넣는다(단일 파일 제약). `components.html`은 미리보기용이라 `tokens.css`를 `<link>`로 읽지만, `tutorial.html`·`host-guide.html`에서는 `<style>` 안에 붙여 넣는다.
 
 ## 파일
 

@@ -11,7 +11,7 @@
    마피아 게임 디자인 토큰 (1단계 시안)
    - 주간(기본): :root
    - 야간: [data-phase="night"] 를 붙인 요소와 그 안쪽 전체
-     (host.html은 밤 단계 동안 <body data-phase="night"> 로 전환)
+     (host-guide.html은 밤 단계 동안 <body data-phase="night"> 로 전환)
    - 색은 브리프 7종(ink·surface·blood·bone·paper·cta·citizen)과
      그 명암 변형(-2, -muted, -edge, -pressed, -on)만 사용함.
    ========================================================= */
@@ -277,14 +277,6 @@
   .seat:disabled { cursor: default; }
   .ring-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--bone-muted); font-size: var(--fs-small); pointer-events: none; }
   .ring-center b { color: var(--bone); font-size: var(--fs-body); }
-  .reveal-on { outline: 3px solid var(--blood); outline-offset: 4px; border-radius: var(--r-md); }
-  .reveal-banner {
-    position: sticky; top: var(--sp-2); z-index: 30;
-    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
-    background: var(--blood); color: var(--blood-on); border-radius: var(--r-md);
-    padding: var(--sp-2) var(--sp-3); font-weight: var(--fw-bold); font-size: var(--fs-small); margin-bottom: var(--sp-3);
-  }
-  .reveal-banner button { min-height: var(--tap); padding: 0 var(--sp-4); border-radius: var(--r-pill); border: 0; background: var(--blood-on); color: var(--ink); font: inherit; font-weight: var(--fw-bold); cursor: pointer; }
   .toggle-row { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
   .toggle-row .btn { width: auto; flex: 1; }
 
@@ -339,9 +331,9 @@
 <script>
 'use strict';
 /* =========================================================
-   역할 데이터 — guest.html의 ROLES와 같은 내용을 유지할 것(CLAUDE.md)
+   역할 데이터 — tutorial.html의 ROLES와 같은 내용을 유지할 것(CLAUDE.md)
    ========================================================= */
-  // guest.html의 ROLES와 같은 내용을 유지할 것
+  // tutorial.html의 ROLES와 같은 내용을 유지할 것
   // 일러스트는 역할 id로 찾음: design/illustrations/<id>.svg = 이 파일의 <symbol id="s-<id>">
   const ROLES = [
     { id: 'mafia', name: '마피아', team: 'mafia', timing: '매 밤', level: '기본',
@@ -396,7 +388,7 @@ const REC_TABLE = {
   17: [4, 1, 1, 1, 5, 5], 18: [4, 1, 1, 1, 5, 6], 19: [5, 1, 1, 1, 5, 6], 20: [5, 1, 1, 1, 5, 7], // 결정 37
 };
 const MIN_PLAYERS = 6, MAX_PLAYERS = 20; // 결정 37
-const CALL_SEC = 8, DISCUSS_SEC = 180, DEFENSE_SEC = 30, SHOW_SEC = 3, REVEAL_SEC = 5, LONG_PRESS_MS = 600;
+const CALL_SEC = 8, DISCUSS_SEC = 180, DEFENSE_SEC = 30, SHOW_SEC = 3, LONG_PRESS_MS = 600;
 const MADAM_SKIP = -1;
 
 const L = {
@@ -578,7 +570,7 @@ function persist() { Store.save({ state: S, prev: PREV }); }
 function commit(fn) { const before = clone(S); fn(S); PREV = before; persist(); render(); }
 /* 되돌리기 대상이 아닌 보조 동작(타이머 다시 시작 등) */
 function quiet(fn) { fn(S); persist(); render(); }
-function undo() { if (!PREV) return; S = PREV; PREV = null; persist(); hideReveal(true); render(); }
+function undo() { if (!PREV) return; S = PREV; PREV = null; persist(); render(); }
 
 function addLog(s, text) { s.log.push({ day: s.day, text }); }
 function nm(s, i) { const p = s.players[i]; const n = (p ? p.name : s.names[i]) || ''; return n.trim() || `${i + 1}번`; }
@@ -697,25 +689,16 @@ const SEAL = '<svg class="seal" viewBox="0 0 40 40" aria-hidden="true"><path d="
 const isNight = () => S.screen === 'night' || S.screen === 'mafiaCheck'; // 역할 배정은 주간 테마, 야간은 마피아 확인부터(결정 35)
 const inGame = () => ['mafiaCheck', 'day1', 'night', 'morning', 'discussion', 'vote'].includes(S.screen);
 
-/* ---------- 역할 보기(5초 자동 가림, 결정 15·28) ---------- */
-let revealUntil = 0, revealTick = null;
-function revealing() { return Date.now() < revealUntil; }
-function showReveal() { revealUntil = Date.now() + REVEAL_SEC * 1000; clearInterval(revealTick); revealTick = setInterval(tickReveal, 200); render(); }
-function hideReveal(silent) { revealUntil = 0; clearInterval(revealTick); revealTick = null; if (!silent) render(); }
-function tickReveal() {
-  if (!revealing()) { hideReveal(); return; }
-  const el = document.querySelector('.reveal-banner span');
-  if (el) el.textContent = `역할 보기 중 · ${Math.ceil((revealUntil - Date.now()) / 1000)}초 후 가림`;
-}
+/* ---------- 역할 표시(결정 39): 게임 진행 중(배정 이후 낮·밤)에는 좌석에 역할 항상 표시. 진행 전 화면은 표시 안 함 ---------- */
+const PRE_GAME_SCREENS = ['start', 'count', 'config', 'names', 'assign'];
+function rolesVisible() { return !PRE_GAME_SCREENS.includes(S.screen) && S.players.length > 0 && S.players.every(p => p.role); }
 
 function paper(label, html, seal = true) {
   return `<div class="paper"><span class="label">${esc(label)}</span>${html}${seal && !isNight() ? SEAL : ''}</div>`;
 }
 
-function toggleRow({ reveal = true } = {}) {
-  const canReveal = reveal && S.players.length && S.players.every(p => p.role);
+function toggleRow() {
   return `<div class="toggle-row">
-    ${canReveal ? `<button class="btn btn-secondary ${revealing() ? 'on' : ''}" type="button" data-act="reveal">${revealing() ? '가리기' : '역할 보기'}</button>` : ''}
     <button class="btn btn-secondary" type="button" data-act="undo" ${PREV ? '' : 'disabled'}>${UNDO_ICON}되돌리기</button>
   </div>`;
 }
@@ -758,7 +741,7 @@ function seatPos(i, n) {
 
 function ring(opts = {}) {
   const n = S.players.length || S.names.length;
-  const showRoles = revealing() && S.players.length && S.players.every(p => p.role);
+  const showRoles = rolesVisible();
   const night = isNight();
   let html = '';
   for (let i = 0; i < n; i++) {
@@ -783,7 +766,7 @@ function ring(opts = {}) {
   const g = seatLayout(n);
   const table = `<div class="ring-table" style="inset:${(66.5 / g.H * 100).toFixed(2)}% ${(66.5 / g.W * 100).toFixed(2)}%;border-radius:${Math.max(8, g.r - 35)}px"></div>`;
   const r = `<div class="ring" style="max-width:${g.W}px;aspect-ratio:${g.W}/${g.H}">${table}${html}</div>`;
-  return showRoles ? `<div class="reveal-on">${r}</div>` : r;
+  return r;
 }
 
 function timerBox(small) {
@@ -810,7 +793,7 @@ const Screens = {
   },
 
   count() {
-    return `${topbar('1 · 인원')}${toggleRow({ reveal: false })}
+    return `${topbar('1 · 인원')}${toggleRow()}
       <h2 class="sub">인원 입력</h2>
       <p class="muted">사회자는 인원에서 제외합니다. ${MIN_PLAYERS}~${MAX_PLAYERS}명.</p>
       <div class="center"><div class="stepper big">
@@ -832,7 +815,7 @@ const Screens = {
         <div class="name">${esc(L.roleName(id))} ${badge(id)}</div>
         <div class="stepper"><button type="button" data-act="c-dec" data-role="${id}" ${c[id] <= 0 ? 'disabled' : ''} aria-label="${esc(L.roleName(id))} 줄이기">−</button><output>${c[id]}</output><button type="button" data-act="c-inc" data-role="${id}" ${c[id] >= n ? 'disabled' : ''} aria-label="${esc(L.roleName(id))} 늘리기">+</button></div>
       </div>`).join('');
-    return `${topbar('2 · 역할 구성')}${toggleRow({ reveal: false })}
+    return `${topbar('2 · 역할 구성')}${toggleRow()}
       <div class="config-sum"><span class="muted">역할 / 인원</span><b>역할 ${sum} / 인원 ${n}</b></div>
       ${rows}
       <div class="config-row">${illu('citizen')}<div class="name">일반 시민 ${badge('citizen')}</div><div class="auto">자동 ${v.citizen}</div></div>
@@ -845,7 +828,7 @@ const Screens = {
 
   names() {
     const i = Math.min(S.nameIdx, S.n - 1);
-    return `${topbar('3 · 이름 등록')}${toggleRow({ reveal: false })}
+    return `${topbar('3 · 이름 등록')}${toggleRow()}
       ${paper('이름 등록', '앉은 순서대로 이름을 불러 주세요.')}
       <label class="muted" for="name-in">${i + 1}번 좌석 이름 · 좌석을 탭하면 그 좌석으로 이동</label>
       <div class="field" style="margin-top:var(--sp-1)">
@@ -861,7 +844,7 @@ const Screens = {
     const q = L.assignQueue(S.counts);
     const kinds = new Set(S.counts ? q.concat(L.citizenCount(S.counts, S.n) > 0 ? ['citizen'] : []) : []).size;
     if (S.assign.i < 0) {
-      return `${topbar('4 · 역할 배정 · 첫날 밤')}${toggleRow({ reveal: false })}
+      return `${topbar('4 · 역할 배정 · 첫날 밤')}${toggleRow()}
         ${paper('첫날 밤 시작', `밤이 되었습니다. 모두 고개를 숙여 주세요. 이번 게임은 역할 <strong>${kinds}종</strong>, 총 <strong>${S.n}명</strong>입니다.`)}
         <div class="note"><b>한 바퀴 돌며 짚기</b> · 역할마다 원을 한 바퀴 돌면서, 뽑힌 분의 머리만 짚어 주세요. 발소리로 위치가 드러나지 않습니다.</div>
         ${dock('역할 배정 시작', 'assign-next')}`;
@@ -871,7 +854,7 @@ const Screens = {
     const picked = S.players.map((p, i) => i).filter(i => S.players[i].role === role);
     const done = picked.length === k;
     const last = S.assign.i === q.length - 1;
-    return `${topbar(`4 · 역할 배정 · ${S.assign.i + 1}/${q.length}`)}${toggleRow({ reveal: false })}
+    return `${topbar(`4 · 역할 배정 · ${S.assign.i + 1}/${q.length}`)}${toggleRow()}
       <div class="assign-head">${illu(role, '')}<div><div class="t">${esc(L.roleName(role))} ${badge(role)}</div><div class="progress">${picked.length} / ${k}명 선택</div></div></div>
       ${paper('역할 배정', `<strong>${esc(L.roleName(role))}</strong> ${k}명을 뽑겠습니다.${done ? `<span class="next">(머리를 짚으며) 지금 머리를 짚는 분은 <strong>${esc(L.roleName(role))}</strong>입니다.</span>` : ''}`)}
       <div class="btn-row" style="margin:0 0 var(--sp-3)">
@@ -1033,11 +1016,9 @@ function render() {
   if (location.hash === '#test') return;
   const night = isNight();
   if (night) document.body.setAttribute('data-phase', 'night'); else document.body.removeAttribute('data-phase');
-  if (revealing() && !(S.players.length && S.players.every(p => p.role)) ) hideReveal(true);
-  const banner = revealing() ? `<div class="reveal-banner"><span>역할 보기 중 · ${Math.ceil((revealUntil - Date.now()) / 1000)}초 후 가림</span><button type="button" data-act="reveal">가리기</button></div>` : '';
   const fn = Screens[S.screen] || Screens.start;
   const focused = document.activeElement && document.activeElement.id === 'name-in';
-  $app.innerHTML = banner + fn();
+  $app.innerHTML = fn();
   if (S.screen === 'names') {
     const el = document.getElementById('name-in');
     if (el && focused) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
@@ -1175,7 +1156,6 @@ const Actions = {
   'yes-inc': () => commit(s => { s.vote.yes = Math.min(L.aliveCount(s.players), s.vote.yes + 1); }),
   'go-result': () => commit(Flow.toResult),
   'same-members': () => commit(Flow.newGameSameMembers),
-  'reveal': () => { if (revealing()) hideReveal(); else showReveal(); },
   'undo': () => undo(),
   'home': () => {
     if (!confirm('진행 중인 게임을 끝내고 처음 화면으로 갈까요? [되돌리기]로 1단계 복구할 수 있습니다.')) return;
@@ -1252,14 +1232,14 @@ const HostTests = {
     return Object.assign(s, extra);
   },
   night(s, t) { s.night = { i: -1, t }; return L.resolveNight(s); },
-  /* guest.html과 ROLES 글자 단위 비교(CLAUDE.md: 두 파일 같은 상수). file://에서는 브라우저가 다른 파일 읽기를 막아 "건너뜀" */
-  async compareGuest(url = 'guest.html') {
+  /* tutorial.html과 ROLES 글자 단위 비교(CLAUDE.md: 두 파일 같은 상수). file://에서는 브라우저가 다른 파일 읽기를 막아 "건너뜀" */
+  async compareGuest(url = 'tutorial.html') {
     const pick = t => { const i = t.indexOf('const ROLES = ['); const j = t.indexOf('];', i); return i < 0 || j < 0 ? null : t.slice(i, j + 2); };
     const mine = pick(Array.from(document.scripts).map(x => x.textContent).join('\n'));
     let theirs;
-    if (location.protocol === 'file:') return { result: 'skip', reason: 'guest.html을 읽을 수 없음(file://)' };
+    if (location.protocol === 'file:') return { result: 'skip', reason: 'tutorial.html을 읽을 수 없음(file://)' };
     try { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); theirs = pick(await r.text()); }
-    catch (e) { return { result: 'skip', reason: 'guest.html을 읽을 수 없음(' + (location.protocol === 'file:' ? 'file://' : e.message) + ')' }; }
+    catch (e) { return { result: 'skip', reason: 'tutorial.html을 읽을 수 없음(' + (location.protocol === 'file:' ? 'file://' : e.message) + ')' }; }
     if (!mine || !theirs) return { result: 'fail', reason: 'ROLES 블록을 찾지 못함' };
     if (mine === theirs) return { result: 'pass' };
     const a = mine.split('\n'), b = theirs.split('\n'); const k = a.findIndex((l, i) => l !== b[i]);
@@ -1435,6 +1415,17 @@ const HostTests = {
       const p0 = seatXY(0, 20), p1 = seatXY(1, 20);
       return worst >= 54 + 3 && Math.abs(p0.x) < 1e-9 && p0.y < 0 && p1.x > 0 ? true : `최소 거리 ${worst.toFixed(2)}px(${at}명)`;
     });
+    T('52 역할 항상 표시(결정 39): 낮은 역할명+일러스트, 밤은 역할명만, 진행 전 화면은 숨김, 역할 보기 버튼·빨간 띠 없음', () => {
+      const keepS = S;
+      try {
+        const box = document.createElement('div');
+        const look = () => { box.innerHTML = ring() + toggleRow(); return [box.querySelectorAll('.seat .role').length, box.querySelectorAll('.seat .bg').length, box.querySelectorAll('[data-act="reveal"], .reveal-banner, .reveal-on').length]; };
+        S = H.mk(['mafia', 'spy', 'police', 'doctor', 'citizen', 'citizen']); S.screen = 'day1'; const day = look();
+        S.screen = 'night'; const night = look(); S.screen = 'mafiaCheck'; const check = look();
+        S.screen = 'assign'; const pre = look();
+        return eq([day, night, check, pre], [[6, 6, 0], [6, 0, 0], [6, 0, 0], [0, 0, 0]]);
+      } finally { S = keepS; }
+    });
     T('42 한 판 진행(6명): 밤 사망 → 투표 처형 → 시민팀 승리', () => {
       const s = H.mk(['mafia', 'police', 'doctor', 'citizen', 'citizen', 'citizen']); s.day = 1;
       Flow.toNight(s); s.night.t = { mafia: 3, doctor: 4, police: 0 }; Flow.toMorning(s);
@@ -1457,7 +1448,7 @@ window.HostTests = HostTests;
     $app.innerHTML = `<h2 class="sub">자체 테스트</h2><p>${esc(r.summary)}</p><div id="test-out">${esc(r.lines.join('\n'))}</div>`;
     document.title = `TEST ${r.fail === 0 ? 'OK' : 'FAIL'} ${r.summary}`;
     HostTests.compareGuest().then(c => {
-      const line = c.result === 'pass' ? 'PASS guest.html과 ROLES 글자 단위 일치' : c.result === 'skip' ? 'SKIP guest.html과 ROLES 비교 · ' + c.reason : 'FAIL guest.html과 ROLES 다름 · ' + c.reason;
+      const line = c.result === 'pass' ? 'PASS tutorial.html과 ROLES 글자 단위 일치' : c.result === 'skip' ? 'SKIP tutorial.html과 ROLES 비교 · ' + c.reason : 'FAIL tutorial.html과 ROLES 다름 · ' + c.reason;
       document.getElementById('test-out').textContent += '\n' + line;
     });
     return;

@@ -2,7 +2,7 @@
    마피아 게임 디자인 토큰 (1단계 시안)
    - 주간(기본): :root
    - 야간: [data-phase="night"] 를 붙인 요소와 그 안쪽 전체
-     (host.html은 밤 단계 동안 <body data-phase="night"> 로 전환)
+     (host-guide.html은 밤 단계 동안 <body data-phase="night"> 로 전환)
    - 색은 브리프 7종(ink·surface·blood·bone·paper·cta·citizen)과
      그 명암 변형(-2, -muted, -edge, -pressed, -on)만 사용함.
    ========================================================= */
